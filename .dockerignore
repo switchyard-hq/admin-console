@@ -1,0 +1,10 @@
+# Only what the image build needs reaches the Docker context.
+.git
+.github
+node_modules
+dist
+coverage
+test-results
+playwright-report
+e2e
+*.md
