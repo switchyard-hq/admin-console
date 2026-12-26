@@ -1,0 +1,64 @@
+# admin-console developer commands. `make help` lists them.
+# Needs Node 24 (.nvmrc) and a POSIX shell: on Windows, Git Bash or WSL.
+
+SHELL := sh
+
+# ---- Settings: override on the command line ---------------------------------
+
+# The image's name, and the most it may weigh, in MB.
+IMAGE        ?= admin-console
+IMAGE_MAX_MB ?= 30
+# Set to --with-deps to install the browser's system libraries too (CI).
+PLAYWRIGHT_DEPS ?=
+# Where the services publish the OpenAPI documents resources/api copies.
+SERVICES_URL ?= https://raw.githubusercontent.com/switchyard-hq
+API_COPIES    = team-manager usage-ledger
+
+.PHONY: help all install check test e2e gen-api check-contracts build docker clean
+
+# ---- Everyday ---------------------------------------------------------------
+
+help: ## List the targets.
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
+
+all: check test build ## Everything a PR needs, no Docker.
+
+install: ## Install the dependencies exactly as package-lock.json pins them.
+	npm ci --ignore-scripts --no-audit --no-fund
+
+check: install ## Lint, Prettier, typecheck, and check the API types match resources/api.
+	npm run lint
+	npm run format:check
+	npm run typecheck
+	npm run gen:api
+	git diff --exit-code -- src/api
+
+test: ## Unit tests with coverage (fails under 80%); lcov in coverage/.
+	npm run test:coverage
+
+e2e: ## Browser tests (Playwright) on the production build; CONSOLE_URL=... ADMIN_TOKEN=... for a stack.
+	npx playwright install chromium $(PLAYWRIGHT_DEPS)
+	npm run e2e
+
+gen-api: ## Generate src/api/*-schema.d.ts from resources/api.
+	npm run gen:api
+
+check-contracts: ## Check resources/api matches the OpenAPI documents of team-manager and usage-ledger.
+	@for service in $(API_COPIES); do \
+		curl -fsS "$(SERVICES_URL)/$$service/main/api/openapi/$$service.json" | diff -u - "resources/api/$$service.json" \
+			|| { echo "resources/api/$$service.json differs from $$service's api/openapi/$$service.json"; exit 1; }; \
+	done; echo "API copies match"
+
+# ---- Build ------------------------------------------------------------------
+
+build: ## Build the static console into dist/.
+	npm run build
+
+docker: ## Build the image; fail if it is over IMAGE_MAX_MB.
+	docker build -t $(IMAGE) .
+	@size=$$(docker image inspect $(IMAGE) --format '{{.Size}}'); \
+	echo "image $(IMAGE): $$((size / 1000000)) MB (budget $(IMAGE_MAX_MB) MB)"; \
+	test $$size -le $$(($(IMAGE_MAX_MB) * 1000000))
+
+clean: ## Remove build and test output.
+	rm -rf dist coverage test-results playwright-report
