@@ -45,7 +45,9 @@ gen-api: ## Generate src/api/*-schema.d.ts from resources/api.
 
 check-contracts: ## Check resources/api matches the OpenAPI documents of team-manager and usage-ledger.
 	@for service in $(API_COPIES); do \
-		curl -fsS "$(SERVICES_URL)/$$service/main/api/openapi/$$service.json" | diff -u - "resources/api/$$service.json" \
+		published=$$(curl -fsS --retry 3 --retry-all-errors "$(SERVICES_URL)/$$service/main/api/openapi/$$service.json") \
+			|| { echo "could not download $$service's api/openapi/$$service.json"; exit 1; }; \
+		printf '%s' "$$published" | diff -u - "resources/api/$$service.json" \
 			|| { echo "resources/api/$$service.json differs from $$service's api/openapi/$$service.json"; exit 1; }; \
 	done; echo "API copies match"
 
