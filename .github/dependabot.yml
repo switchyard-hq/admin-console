@@ -1,0 +1,32 @@
+# Weekly dependency updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps) # Conventional Commits
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # openapi-typescript (gen:api) needs TypeScript 5 as a peer; lift this
+      # once it accepts 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps)
