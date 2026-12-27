@@ -30,7 +30,7 @@ A 401 from either service sends you back to sign in.
 
 ## Run it
 
-You need Node 24 (`.nvmrc`) and `make` (Windows: `winget install ezwinports.make`, or WSL).
+You need Node 26 (`.nvmrc`, the same as the image) and `make` (Windows: `winget install ezwinports.make`, or WSL).
 
 With the Switchyard stack up (`make up` in the umbrella repo), the console is at <http://localhost:8080/console/>. To work on it with live reload against that stack:
 
