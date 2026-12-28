@@ -8,3 +8,11 @@ test-results
 playwright-report
 e2e
 *.md
+.claude
+.idea
+.vscode
+# Vite reads .env files when it builds: local values must not reach the image.
+.env
+.env.*
+*.env
+*.pem
