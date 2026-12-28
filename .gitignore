@@ -1,3 +1,6 @@
+# Private planning documents
+.claude/
+
 # Dependencies, builds and test output
 /node_modules/
 /dist/
@@ -7,4 +10,13 @@
 
 # Local secrets; never committed
 .env
+.env.*
 *.env
+*.pem
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
