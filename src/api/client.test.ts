@@ -77,6 +77,22 @@ describe('createClient', () => {
     expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has('Authorization')).toBe(false);
   });
 
+  it('lists files and has one checked again', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(new Response('null', { status: 202 })));
+    const client = createClient('', () => 't');
+    await client.listFiles(undefined, '');
+    await client.listFiles('refused', 'knowledge/shared/a b.md');
+    await client.checkFileAgain('f1');
+
+    expect(fetch.mock.calls.map(([url, init]) => [init?.method, url])).toEqual([
+      ['GET', '/admin/v1/knowledge/files?'],
+      ['GET', '/admin/v1/knowledge/files?status=refused&after=knowledge%2Fshared%2Fa+b.md'],
+      ['POST', '/admin/v1/knowledge/files/f1/check-again'],
+    ]);
+  });
+
   it('reports an unreachable API and a body that is not JSON', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('offline'));
     await expect(createClient('', () => 't').keysLastUsed()).rejects.toMatchObject({

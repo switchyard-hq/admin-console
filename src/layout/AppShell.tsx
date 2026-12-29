@@ -5,6 +5,7 @@ const links = [
   { to: '/', label: 'Overview', end: true },
   { to: '/teams', label: 'Teams', end: false },
   { to: '/reports', label: 'Reports', end: false },
+  { to: '/files', label: 'Files', end: false },
 ];
 
 /** AppShell is the navigation around every page. */

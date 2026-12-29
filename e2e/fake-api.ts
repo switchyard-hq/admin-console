@@ -28,6 +28,10 @@ export const fakeToken = 'e2e-admin-token';
 export async function fakeAdminApi(page: Page): Promise<void> {
   const teams: Team[] = [];
   const keys: Key[] = [];
+  const files = [
+    { key: 'knowledge/shared/leave.md', status: 'ready', reason: null as string | null, passages: 4 },
+    { key: 'knowledge/teams/people/pay.docx', status: 'refused', reason: 'a pay column', passages: 0 },
+  ].map((file, i) => ({ ...file, id: `file-${i + 1}`, updated_at: new Date().toISOString() }));
   let next = 1;
   const now = () => new Date().toISOString();
   const json = (route: Route, status: number, body: unknown) =>
@@ -95,6 +99,17 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     }
     if (path === '/reports/spend')
       return json(route, 200, { group_by: url.searchParams.get('group_by'), data: [] });
+    if (path === '/knowledge/files') {
+      const status = url.searchParams.get('status');
+      const found = files.filter((f) => !status || f.status === status);
+      return json(route, 200, { files: found, next_after: null });
+    }
+    if ((match = /^\/knowledge\/files\/([^/]+)\/check-again$/.exec(path)) && method === 'POST') {
+      const file = files.find((f) => f.id === match?.[1]);
+      if (!file) return json(route, 404, { error: { code: 'not_found', message: 'no such file' } });
+      Object.assign(file, { status: 'ready', reason: null, passages: 2 });
+      return json(route, 202, null);
+    }
     return json(route, 404, { error: { code: 'not_found', message: `no fake for ${method} ${path}` } });
   });
 }

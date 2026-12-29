@@ -1,6 +1,6 @@
 # Switchyard admin console
 
-**The operator's screen.** The admin console is the [Switchyard](https://github.com/switchyard-hq/switchyard) web app for running the gateway day to day: create teams, set their rate limits and monthly budgets, issue and revoke their API keys, and watch spend against each budget. It is static files served by unprivileged nginx; it holds no data of its own and calls the admin APIs of team-manager and usage-ledger through the edge.
+**The operator's screen.** The admin console is the [Switchyard](https://github.com/switchyard-hq/switchyard) web app for running the gateway day to day: create teams, set their rate limits and monthly budgets, issue and revoke their API keys, watch spend against each budget, and see which files the knowledge base can use. It is static files served by unprivileged nginx; it holds no data of its own and calls the admin APIs of team-manager, usage-ledger and knowledge-base through the edge.
 
 [![Quality checks](https://github.com/switchyard-hq/admin-console/actions/workflows/quality-checks.yml/badge.svg)](https://github.com/switchyard-hq/admin-console/actions/workflows/quality-checks.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=switchyard-hq_admin-console&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=switchyard-hq_admin-console)
@@ -13,9 +13,10 @@
 browser ──/console/──▶ edge ──▶ admin-console (nginx, :8081)
 browser ──/admin/v1/teams, /admin/v1/keys/{id}/revoke──▶ edge ──▶ team-manager
 browser ──/admin/v1/spend, /admin/v1/reports, /admin/v1/keys/last-used──▶ edge ──▶ usage-ledger
+browser ──/admin/v1/knowledge──▶ edge ──▶ knowledge-base (optional)
 ```
 
-The console and the admin APIs share the edge's origin, so its Content Security Policy allows nothing from anywhere else. Its API types come from the two services' OpenAPI documents; `resources/api/` holds copies of them, and CI fails if they drift from the services' `main` (`make check-contracts`).
+The console and the admin APIs share the edge's origin, so its Content Security Policy allows nothing from anywhere else. Its API types come from the services' OpenAPI documents; `resources/api/` holds copies of them, and CI fails if they drift from the services' `main` (`make check-contracts`).
 
 ## What it does
 
@@ -25,8 +26,9 @@ The console and the admin APIs share the edge's origin, so its Content Security 
 | Overview | This month's spend, requests and tokens, and each team's spend against its budget, flagged over 80% and over budget                                                              | team-manager, usage-ledger |
 | Teams    | Create a team; open one to change its rate limit and budget, archive it, and issue and revoke its keys. A new key is shown once, with a copy button; the console never stores it | team-manager, usage-ledger |
 | Reports  | Spend and tokens per team, model or day over any period, with a total row                                                                                                        | usage-ledger               |
+| Files    | The knowledge base's files: their state, why one is refused, and a button to have one checked again                                                                              | knowledge-base             |
 
-A 401 from either service sends you back to sign in.
+A 401 from any service sends you back to sign in.
 
 ## Run it
 
@@ -57,14 +59,14 @@ make docker        # admin-console image; fails if over 30 MB
 | Regenerate `src/api/*-schema.d.ts` from `resources/api/`            | `make gen-api`                                                        | no           |
 | Build the image                                                     | `make docker`                                                         | yes          |
 
-When team-manager or usage-ledger changes its admin API, copy its `api/openapi/<service>.json` into `resources/api/`, then run `make gen-api` and `make check`.
+When a service changes its admin API, copy its `api/openapi/<service>.json` into `resources/api/`, then run `make gen-api` and `make check`.
 
 ## Layout
 
 ```text
 src/api/          the admin API client and the types generated per service
 src/auth/         sign-in and the token kept in sessionStorage
-src/overview/     src/teams/  src/keys/  src/reports/   one folder per page
+src/overview/     src/teams/  src/keys/  src/reports/  src/files/   one folder per page
 src/layout/       src/ui/     src/format/               shell, shared components, number and date formatting
 e2e/              Playwright tests, with the admin APIs faked in the browser
 resources/api/    copies of the services' OpenAPI documents

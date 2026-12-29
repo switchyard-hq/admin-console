@@ -52,6 +52,21 @@ test('admin creates a team, issues a key and revokes it', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'E2E team' })).toBeVisible();
 });
 
+test('admin sees why a file is refused and has it checked again', async ({ page }) => {
+  test.skip(live, 'Needs known files; the umbrella repo tests the file list on a stack.');
+  await page.goto('./files');
+  await page.getByLabel('Admin token').fill(token);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await page.getByLabel('Status').selectOption('Refused');
+  const row = page.getByRole('row').filter({ hasText: 'pay.docx' });
+  await expect(row).toContainText('a pay column');
+  await expect(page.getByText('leave.md')).toHaveCount(0);
+  await page.getByLabel('Status').selectOption('All');
+  await row.getByRole('button', { name: 'Check again' }).click();
+  await expect(row).toContainText('Ready');
+});
+
 test('swagger ui lists the admin API', async ({ page, baseURL }) => {
   test.skip(!live, 'Swagger UI is served by the service; run against a stack (CONSOLE_URL).');
   await page.goto(new URL('/docs', baseURL).toString());

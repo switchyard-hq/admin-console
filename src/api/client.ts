@@ -1,12 +1,14 @@
 // A typed client for the admin API (/admin/v1), which the edge splits
-// between two services: teams and keys go to team-manager, spend and
-// reports to usage-ledger. Types come from each service's OpenAPI document
-// (npm run gen:api).
+// between the services: teams and keys go to team-manager, spend and
+// reports to usage-ledger, files to knowledge-base. Types come from each
+// service's OpenAPI document (npm run gen:api).
+import type { components as knowledgeBase } from './knowledge-base-schema';
 import type { components as teamManager } from './team-manager-schema';
 import type { components as usageLedger } from './usage-ledger-schema';
 
 type TeamManagerSchemas = teamManager['schemas'];
 type UsageLedgerSchemas = usageLedger['schemas'];
+type KnowledgeBaseSchemas = knowledgeBase['schemas'];
 export type Team = TeamManagerSchemas['Team'];
 export type APIKey = TeamManagerSchemas['APIKey'];
 export type CreateTeamRequest = TeamManagerSchemas['CreateTeamRequest'];
@@ -16,6 +18,9 @@ export type MonthSpend = UsageLedgerSchemas['MonthSpend'];
 export type SpendReport = UsageLedgerSchemas['SpendReport'];
 export type SpendTotal = UsageLedgerSchemas['SpendTotal'];
 export type KeyActivity = UsageLedgerSchemas['KeyActivity'];
+export type KnowledgeFile = KnowledgeBaseSchemas['FileBody'];
+export type KnowledgeFiles = KnowledgeBaseSchemas['FilesBody'];
+export type FileStatus = KnowledgeBaseSchemas['Status'];
 export type GroupBy = 'team' | 'model' | 'day';
 
 /** An error the admin API answered with, or a failure to reach it. */
@@ -64,6 +69,9 @@ export interface Client {
   monthToDate: (teamId: string, month?: string) => Promise<MonthSpend>;
   spendReport: (from: string, to: string, groupBy: GroupBy) => Promise<SpendReport>;
   keysLastUsed: () => Promise<KeyActivity[]>;
+  /** The files whose key follows after, some at a time. */
+  listFiles: (status: FileStatus | undefined, after: string) => Promise<KnowledgeFiles>;
+  checkFileAgain: (id: string) => Promise<void>;
 }
 
 /** createClient talks to the admin API at baseUrl with the token getToken returns. */
@@ -123,5 +131,12 @@ export function createClient(baseUrl: string, getToken: () => string | null): Cl
       call('GET', `/reports/spend?${new URLSearchParams({ from, to, group_by: groupBy }).toString()}`),
     keysLastUsed: async () =>
       (await call<UsageLedgerSchemas['KeyActivityList']>('GET', '/keys/last-used')).data ?? [],
+    listFiles: (status, after) => {
+      const query = new URLSearchParams();
+      if (status) query.set('status', status);
+      if (after) query.set('after', after);
+      return call('GET', `/knowledge/files?${query.toString()}`);
+    },
+    checkFileAgain: (fileId) => call('POST', `/knowledge/files/${id(fileId)}/check-again`),
   };
 }
