@@ -12,7 +12,7 @@ IMAGE_MAX_MB ?= 30
 PLAYWRIGHT_DEPS ?=
 # Where the services publish the OpenAPI documents resources/api copies.
 SERVICES_URL ?= https://raw.githubusercontent.com/switchyard-hq
-API_COPIES    = team-manager usage-ledger
+API_COPIES    = team-manager usage-ledger knowledge-base
 
 .PHONY: help all install check test e2e gen-api check-contracts build docker clean
 
@@ -43,11 +43,12 @@ e2e: ## Browser tests (Playwright) on the production build; CONSOLE_URL=... ADMI
 gen-api: ## Generate src/api/*-schema.d.ts from resources/api.
 	npm run gen:api
 
-check-contracts: ## Check resources/api matches the OpenAPI documents of team-manager and usage-ledger.
-	@for service in $(API_COPIES); do \
-		published=$$(curl -fsS --retry 3 --retry-all-errors "$(SERVICES_URL)/$$service/main/api/openapi/$$service.json") \
+check-contracts: ## Check resources/api matches the services' OpenAPI documents.
+	@published=$$(mktemp); trap 'rm -f "$$published"' EXIT; \
+	for service in $(API_COPIES); do \
+		curl -fsS --retry 3 --retry-all-errors -o "$$published" "$(SERVICES_URL)/$$service/main/api/openapi/$$service.json" \
 			|| { echo "could not download $$service's api/openapi/$$service.json"; exit 1; }; \
-		printf '%s' "$$published" | diff -u - "resources/api/$$service.json" \
+		diff -u "$$published" "resources/api/$$service.json" \
 			|| { echo "resources/api/$$service.json differs from $$service's api/openapi/$$service.json"; exit 1; }; \
 	done; echo "API copies match"
 

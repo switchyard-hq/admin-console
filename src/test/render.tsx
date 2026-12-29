@@ -24,6 +24,8 @@ export function fakeClient(): FakeClient {
     monthToDate: vi.fn(unanswered),
     spendReport: vi.fn(unanswered),
     keysLastUsed: vi.fn(unanswered),
+    listFiles: vi.fn(unanswered),
+    checkFileAgain: vi.fn(unanswered),
   };
 }
 

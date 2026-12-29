@@ -7,6 +7,13 @@ export function formatDate(value: string | undefined, fallback = '—'): string 
   return Number.isNaN(date.getTime()) ? fallback : dates.format(date);
 }
 
+const times = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+
+/** formatDateTime shows an RFC 3339 time as a UTC date and time. */
+export function formatDateTime(value: string): string {
+  return times.format(new Date(value));
+}
+
 /** isoDay is a date as YYYY-MM-DD in UTC. */
 export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
