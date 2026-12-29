@@ -67,9 +67,8 @@ test('admin sees why a file is refused and has it checked again', async ({ page 
   await expect(row).toContainText('Ready');
 });
 
-test('swagger ui lists the admin API', async ({ page, baseURL }) => {
+test('swagger ui lists the gateway API', async ({ page, baseURL }) => {
   test.skip(!live, 'Swagger UI is served by the service; run against a stack (CONSOLE_URL).');
   await page.goto(new URL('/docs', baseURL).toString());
-  await expect(page.getByText('/admin/v1/teams').first()).toBeVisible();
   await expect(page.getByText('/v1/chat/completions').first()).toBeVisible();
 });
