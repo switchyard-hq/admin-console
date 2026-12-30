@@ -6,10 +6,18 @@ interface ConfirmButtonProps {
   question: string;
   onConfirm: () => void;
   disabled?: boolean;
+  /** Green instead of red, for a change that lets something happen rather than ends it. */
+  positive?: boolean;
 }
 
 /** ConfirmButton asks before a change that cannot be undone. */
-export function ConfirmButton({ label, question, onConfirm, disabled }: ConfirmButtonProps) {
+export function ConfirmButton({
+  label,
+  question,
+  onConfirm,
+  disabled,
+  positive = false,
+}: ConfirmButtonProps) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
@@ -19,7 +27,7 @@ export function ConfirmButton({ label, question, onConfirm, disabled }: ConfirmB
         onClick={() => {
           setAsking(true);
         }}
-        className="text-sm text-red-700 hover:underline disabled:opacity-50"
+        className={`text-sm hover:underline disabled:opacity-50 ${positive ? 'text-emerald-700' : 'text-red-700'}`}
       >
         {label}
       </button>
@@ -34,7 +42,7 @@ export function ConfirmButton({ label, question, onConfirm, disabled }: ConfirmB
           setAsking(false);
           onConfirm();
         }}
-        className="rounded bg-red-700 px-2 py-0.5 text-white"
+        className={`rounded px-2 py-0.5 text-white ${positive ? 'bg-emerald-700' : 'bg-red-700'}`}
       >
         Confirm
       </button>
