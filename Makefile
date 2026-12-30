@@ -12,7 +12,7 @@ IMAGE_MAX_MB ?= 30
 PLAYWRIGHT_DEPS ?=
 # Where the services publish the OpenAPI documents resources/api copies.
 SERVICES_URL ?= https://raw.githubusercontent.com/switchyard-hq
-API_COPIES    = team-manager usage-ledger knowledge-base
+API_COPIES    = team-manager usage-ledger knowledge-base agent-runner
 
 .PHONY: help all install check test e2e gen-api check-contracts build docker clean
 

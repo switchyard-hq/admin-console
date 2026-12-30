@@ -1,7 +1,9 @@
 // A typed client for the admin API (/admin/v1), which the edge splits
 // between the services: teams, keys and people go to team-manager, spend and
-// reports to usage-ledger, files to knowledge-base. Types come from each
-// service's OpenAPI document (npm run gen:api).
+// reports to usage-ledger, files to knowledge-base, approvals to
+// agent-runner. Types come from each service's OpenAPI document (npm run
+// gen:api).
+import type { components as agentRunner } from './agent-runner-schema';
 import type { components as knowledgeBase } from './knowledge-base-schema';
 import type { components as teamManager } from './team-manager-schema';
 import type { components as usageLedger } from './usage-ledger-schema';
@@ -9,6 +11,7 @@ import type { components as usageLedger } from './usage-ledger-schema';
 type TeamManagerSchemas = teamManager['schemas'];
 type UsageLedgerSchemas = usageLedger['schemas'];
 type KnowledgeBaseSchemas = knowledgeBase['schemas'];
+type AgentRunnerSchemas = agentRunner['schemas'];
 export type Team = TeamManagerSchemas['Team'];
 export type APIKey = TeamManagerSchemas['APIKey'];
 export type CreateTeamRequest = TeamManagerSchemas['CreateTeamRequest'];
@@ -26,6 +29,8 @@ export type KeyActivity = UsageLedgerSchemas['KeyActivity'];
 export type KnowledgeFile = KnowledgeBaseSchemas['FileBody'];
 export type KnowledgeFiles = KnowledgeBaseSchemas['FilesBody'];
 export type FileStatus = KnowledgeBaseSchemas['Status'];
+export type WaitingTicket = AgentRunnerSchemas['WaitingTicketBody'];
+export type Choice = AgentRunnerSchemas['Choice'];
 export type GroupBy = 'team' | 'model' | 'day';
 
 /** An error the admin API answered with, or a failure to reach it. */
@@ -89,6 +94,9 @@ export interface Client {
   /** The files whose key follows after, some at a time. */
   listFiles: (status: FileStatus | undefined, after: string) => Promise<KnowledgeFiles>;
   checkFileAgain: (id: string) => Promise<void>;
+  /** The agents' tickets that wait for a decision, the oldest first. */
+  listApprovals: () => Promise<WaitingTicket[]>;
+  decide: (runId: string, decision: Choice) => Promise<void>;
 }
 
 /**
@@ -168,5 +176,8 @@ export function createClient(baseUrl: string, getToken: () => string | null): Cl
       return call('GET', `/knowledge/files?${query.toString()}`);
     },
     checkFileAgain: (fileId) => call('POST', `/knowledge/files/${id(fileId)}/check-again`),
+    listApprovals: async () =>
+      (await call<AgentRunnerSchemas['ApprovalsBody']>('GET', '/agents/approvals')).approvals,
+    decide: (runId, decision) => call('POST', `/agents/approvals/${id(runId)}`, { decision }),
   };
 }
