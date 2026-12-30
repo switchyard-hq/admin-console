@@ -26,19 +26,19 @@ interface Key {
 interface Person {
   id: string;
   email: string;
-  role: string;
-  has_signed_in: boolean;
+  role?: string;
+  status: string;
   added_at: string;
 }
 
 export const fakeToken = 'e2e-admin-token';
-/** Who the fake company login signs in, once an admin has added them. */
-export const colleague = 'omar@example.com';
 
 export async function fakeAdminApi(page: Page): Promise<void> {
   const teams: Team[] = [];
   const keys: Key[] = [];
   const people: Person[] = [];
+  const passwords = new Map<string, string>();
+  const links = new Map<string, Person>();
   let signedIn: Person | undefined;
   const files = [
     { key: 'knowledge/shared/leave.md', status: 'ready', reason: null as string | null, passages: 4 },
@@ -57,15 +57,27 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     let match: RegExpExecArray | null;
 
-    if (path === '/sign-in/options') return json(route, 200, { company_login: true });
+    if (path === '/sign-up') {
+      const email = String(body.email);
+      people.push({ id: `person-${next++}`, email, status: 'waiting', added_at: now() });
+      passwords.set(email, String(body.password));
+      return route.fulfill({ status: 202 });
+    }
     if (path === '/sign-in') {
-      signedIn = people.find((p) => p.email === colleague);
-      if (signedIn) signedIn.has_signed_in = true;
-      const back = signedIn ? '/console/' : '/console/?sign_in=refused';
-      return route.fulfill({
-        contentType: 'text/html',
-        body: `<script>location.replace(${JSON.stringify(back)})</script>`,
-      });
+      const person = people.find((p) => p.email === body.email);
+      if (!person || passwords.get(person.email) !== body.password) {
+        return json(route, 401, { error: { code: 'wrong_credentials', message: 'wrong password' } });
+      }
+      if (!person.role) return json(route, 403, { error: { code: 'waiting_for_admin', message: 'wait' } });
+      signedIn = person;
+      return route.fulfill({ status: 204 });
+    }
+    if (path === '/password') {
+      const person = links.get(String(body.secret));
+      if (!person) return json(route, 404, { error: { code: 'not_found', message: 'no such link' } });
+      links.delete(String(body.secret));
+      passwords.set(person.email, String(body.password));
+      return route.fulfill({ status: 204 });
     }
     const { authorization } = request.headers();
     const byToken = authorization === `Bearer ${fakeToken}`;
@@ -87,7 +99,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
         id: `person-${next++}`,
         email: String(body.email),
         role: String(body.role),
-        has_signed_in: false,
+        status: 'invited',
         added_at: now(),
       };
       people.push(person);
@@ -96,8 +108,15 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     if ((match = /^\/people\/([^/]+)$/.exec(path)) && method === 'PATCH') {
       const person = people.find((p) => p.id === match?.[1]);
       if (!person) return json(route, 404, { error: { code: 'not_found', message: 'person not found' } });
-      person.role = String(body.role);
+      Object.assign(person, { role: String(body.role), status: 'active' });
       return json(route, 200, person);
+    }
+    if ((match = /^\/people\/([^/]+)\/password-link$/.exec(path))) {
+      const person = people.find((p) => p.id === match?.[1]);
+      if (!person) return json(route, 404, { error: { code: 'not_found', message: 'person not found' } });
+      const secret = `link-${next++}`;
+      links.set(secret, person);
+      return json(route, 201, { secret, expires_at: now() });
     }
 
     if (path === '/teams' && method === 'GET') return json(route, 200, { data: teams });

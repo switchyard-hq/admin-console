@@ -17,7 +17,8 @@ export type IssueKeyRequest = TeamManagerSchemas['IssueKeyRequest'];
 export type Me = TeamManagerSchemas['Me'];
 export type Person = TeamManagerSchemas['Person'];
 export type Role = NonNullable<Person['role']>;
-export type SignInOptions = TeamManagerSchemas['SignInOptions'];
+export type Credentials = TeamManagerSchemas['Credentials'];
+export type PasswordLink = TeamManagerSchemas['PasswordLink'];
 export type MonthSpend = UsageLedgerSchemas['MonthSpend'];
 export type SpendReport = UsageLedgerSchemas['SpendReport'];
 export type SpendTotal = UsageLedgerSchemas['SpendTotal'];
@@ -64,11 +65,15 @@ export interface IssuedKey {
 export interface Client {
   /** Who is signed in. */
   me: () => Promise<Me>;
-  signInOptions: () => Promise<SignInOptions>;
+  /** Asks for access; an admin has to let the person in. */
+  signUp: (credentials: Credentials) => Promise<void>;
+  signIn: (credentials: Credentials) => Promise<void>;
+  choosePassword: (choice: { secret: string; password: string }) => Promise<void>;
   signOut: () => Promise<void>;
   listPeople: () => Promise<Person[]>;
   addPerson: (person: { email: string; role: Role }) => Promise<Person>;
   changeRole: (id: string, role: Role) => Promise<Person>;
+  createPasswordLink: (id: string) => Promise<PasswordLink>;
   removePerson: (id: string) => Promise<void>;
   listTeams: () => Promise<Team[]>;
   getTeam: (id: string) => Promise<Team>;
@@ -122,11 +127,14 @@ export function createClient(baseUrl: string, getToken: () => string | null): Cl
   const id = encodeURIComponent;
   return {
     me: () => call('GET', '/me'),
-    signInOptions: () => call('GET', '/sign-in/options'),
+    signUp: (credentials) => call('POST', '/sign-up', credentials),
+    signIn: (credentials) => call('POST', '/sign-in', credentials),
+    choosePassword: (choice) => call('POST', '/password', choice),
     signOut: () => call('POST', '/sign-out'),
     listPeople: async () => (await call<TeamManagerSchemas['PersonList']>('GET', '/people')).data ?? [],
     addPerson: (person) => call('POST', '/people', person),
     changeRole: (personId, role) => call('PATCH', `/people/${id(personId)}`, { role }),
+    createPasswordLink: (personId) => call('POST', `/people/${id(personId)}/password-link`),
     removePerson: (personId) => call('POST', `/people/${id(personId)}/remove`),
     listTeams: async () => (await call<TeamManagerSchemas['TeamList']>('GET', '/teams')).data ?? [],
     getTeam: (teamId) => call('GET', `/teams/${id(teamId)}`),

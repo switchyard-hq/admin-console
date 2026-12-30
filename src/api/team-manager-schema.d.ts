@@ -139,6 +139,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a password with a link from an admin
+         * @description The link works once. Every session of the person ends.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description the link's secret and the new password */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChoosePasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description weak password */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description sent by another site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description the link was used, replaced or has expired */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/v1/people": {
         parameters: {
             query?: never;
@@ -146,7 +215,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the people who may use the console */
+        /** List the people who may use the console, and who is waiting to */
         get: {
             parameters: {
                 query?: never;
@@ -187,8 +256,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Let a person sign in
-         * @description They sign in with the company account that has this email address.
+         * Give a person access before they ask
+         * @description They choose their password with a link from /admin/v1/people/{id}/password-link.
          */
         post: {
             parameters: {
@@ -280,8 +349,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a person's role
-         * @description It counts from their next request on.
+         * Change a person's role, or let in who is waiting
+         * @description It counts from their next request on. Anyone can sign up with any address, so check with the
+         *     person that it was them before letting them in.
          */
         patch: {
             parameters: {
@@ -367,6 +437,94 @@ export interface paths {
         };
         trace?: never;
     };
+    "/admin/v1/people/{id}/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a link to choose a password with
+         * @description For a person who has none yet or forgot theirs. It works once, for 24 hours, and replaces an
+         *     earlier one. Whoever has it can sign in as that person, so give it to nobody else.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description person ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasswordLink"];
+                    };
+                };
+                /** @description not signed in, or wrong admin token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description only an admin may do this */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description no such person */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description person is removed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description too many failed logins from this IP */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/v1/people/{id}/remove": {
         parameters: {
             query?: never;
@@ -376,7 +534,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take a person's access away and sign them out */
+        /** Take a person's access away and sign them out, or turn down who is waiting */
         post: {
             parameters: {
                 query?: never;
@@ -456,28 +614,53 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
-         * Sign in with a company account
-         * @description For browsers: goes to the company login, which comes back to /admin/v1/sign-in/callback.
+         * Sign in with an email and password
+         * @description Sets the session cookie, which every service behind /admin/ accepts.
          */
-        get: {
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            /** @description the email and password */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Credentials"];
+                };
+            };
             responses: {
-                /** @description Found */
-                302: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description no company login is set up */
-                404: {
+                /** @description not a sign-in */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description wrong_credentials: wrong email or password, or locked out */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description waiting_for_admin: no admin has let them in; or sent by another site */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -487,95 +670,6 @@ export interface paths {
                 };
             };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/v1/sign-in/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Finish signing in
-         * @description The company login sends the browser here; it goes on to the console, signed in.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description ties the answer to the browser that asked */
-                    state?: string;
-                    /** @description redeemed for who signed in */
-                    code?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Found */
-                302: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description no company login is set up */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "*/*": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/v1/sign-in/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** How one can sign in */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SignInOptions"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -610,6 +704,76 @@ export interface paths {
                 };
                 /** @description sent by another site */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for access to the console
+         * @description An admin has to let the person in before they can sign in. The answer is the same for an
+         *     address that is already known, for which nothing changes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description the email and a new password */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Credentials"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid email or weak password */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description sent by another site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description too many people are waiting for an admin */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1437,10 +1601,7 @@ export interface components {
             data?: components["schemas"]["APIKey"][];
         };
         AddPersonRequest: {
-            /**
-             * @description The address of their company account.
-             * @example sara@example.com
-             */
+            /** @example sara@example.com */
             email: string;
             /**
              * @description member and approver may look at everything; admin may also change it.
@@ -1461,6 +1622,12 @@ export interface components {
         CheckedSession: {
             /** @description Null when nobody is signed in with the session. */
             person?: components["schemas"]["CheckedPerson"] | null;
+        };
+        ChoosePasswordRequest: {
+            /** @example four words in a row */
+            password: string;
+            /** @description The link's secret, as the admin got it. */
+            secret: string;
         };
         CreateTeamRequest: {
             /**
@@ -1501,10 +1668,16 @@ export interface components {
             key_id?: string;
             team?: components["schemas"]["SnapshotTeam"];
         };
+        Credentials: {
+            /** @example sara@example.com */
+            email: string;
+            /** @example four words in a row */
+            password: string;
+        };
         Error: {
             /**
-             * @description invalid_request, unauthorized, forbidden, too_many_attempts, invalid_service_token, not_found, conflict
-             *     or internal_error.
+             * @description invalid_request, unauthorized, forbidden, too_many_attempts, invalid_service_token, not_found, conflict,
+             *     wrong_credentials, waiting_for_admin or internal_error.
              */
             code?: string;
             message?: string;
@@ -1562,16 +1735,28 @@ export interface components {
             /** @enum {string} */
             role?: "member" | "approver" | "admin";
         };
+        PasswordLink: {
+            expires_at?: string;
+            secret?: string;
+        };
         Person: {
+            /** @description When they signed up or were added. */
             added_at?: string;
             /** @example sara@example.com */
             email?: string;
-            /** @description Whether they have signed in at least once. */
-            has_signed_in?: boolean;
             /** @example 0193f1c2-9d3e-7ee2-8c5a-3f4e5d6c7b8a */
             id?: string;
-            /** @enum {string} */
+            /**
+             * @description Left out while they wait for an admin.
+             * @enum {string}
+             */
             role?: "member" | "approver" | "admin";
+            /**
+             * @description waiting: signed up, and an admin has to give them a role; invited: added by an admin, and has to choose
+             *     a password with a link; active: can sign in.
+             * @enum {string}
+             */
+            status?: "waiting" | "invited" | "active";
         };
         PersonList: {
             data?: components["schemas"]["Person"][];
@@ -1579,10 +1764,6 @@ export interface components {
         SessionCheck: {
             /** @description The value of the switchyard_session cookie. */
             session: string;
-        };
-        SignInOptions: {
-            /** @description Whether a company login is set up; if not, only the admin token works. */
-            company_login?: boolean;
         };
         SnapshotTeam: {
             /**

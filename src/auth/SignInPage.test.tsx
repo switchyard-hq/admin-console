@@ -24,15 +24,30 @@ const show = () =>
     </SessionProvider>,
   );
 
-/** Plays the admin API: person is signed in by cookie, good-token is the admin token. */
-function adminApi({ person, companyLogin = true }: { person?: Me; companyLogin?: boolean } = {}) {
+const password = 'four words in a row';
+
+/**
+ * Plays the admin API: person is signed in by cookie, good-token is the
+ * admin token, and answers holds what the open routes say.
+ */
+function adminApi({
+  person,
+  answers = {},
+}: { person?: Me; answers?: Record<string, [number, unknown?]> } = {}) {
   let signedIn = person;
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const path = (input as string).replace('/admin/v1', '');
     const authorization = new Headers(init?.headers).get('Authorization');
     const answer = (status: number, body?: unknown) =>
       Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
-    if (path === '/sign-in/options') return answer(200, { company_login: companyLogin });
+    const planned = answers[path];
+    if (planned) return answer(...planned);
+    if (path === '/sign-in') {
+      signedIn = sara;
+      return answer(204);
+    }
+    if (path === '/sign-up') return answer(202);
+    if (path === '/password') return answer(204);
     if (path === '/sign-out') {
       signedIn = undefined;
       return answer(204);
@@ -43,74 +58,140 @@ function adminApi({ person, companyLogin = true }: { person?: Me; companyLogin?:
   });
 }
 
+const refusal = (code: string, message = code) => ({ error: { code, message } });
+
+/** What the console sent to path. */
+function sentTo(fetch: ReturnType<typeof adminApi>, path: string): unknown {
+  const call = fetch.mock.calls.find(([input]) => input === `/admin/v1${path}`);
+  return JSON.parse((call?.[1]?.body as string | undefined) ?? 'null') as unknown;
+}
+
+const user = userEvent.setup();
+
+async function fillIn(fields: Record<string, string>, button: string) {
+  for (const [label, value] of Object.entries(fields)) {
+    await user.clear(await screen.findByLabelText(label));
+    if (value) await user.type(screen.getByLabelText(label), value);
+  }
+  await user.click(screen.getByRole('button', { name: button }));
+}
+
 describe('signing in', () => {
+  it('shows the console with the right password, until signing out', async () => {
+    const fetch = adminApi();
+    sessionStorage.setItem(tokenKey, 'an-old-token');
+    show();
+    await fillIn({ Email: 'sara@example.com', Password: password }, 'Sign in');
+    await user.click(await screen.findByRole('button', { name: 'sara@example.com looks' }));
+    expect(sentTo(fetch, '/sign-in')).toEqual({ email: 'sara@example.com', password });
+    expect(await screen.findByLabelText('Password')).toHaveValue('');
+  });
+
+  it.each([
+    ['wrong_credentials', 401, 'Wrong email or password'],
+    ['waiting_for_admin', 403, 'An admin has to let you in'],
+    ['internal_error', 500, 'internal_error'],
+  ])('says why it did not work: %s', async (code, status, message) => {
+    adminApi({ answers: { '/sign-in': [status, refusal(code)] } });
+    show();
+    await fillIn({ Email: 'sara@example.com', Password: password }, 'Sign in');
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+});
+
+describe('signing up', () => {
+  it('asks for access and says an admin has to let them in', async () => {
+    const fetch = adminApi();
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Create an account' }));
+    const fields = { Email: 'omar@example.com', 'New password': password };
+    await fillIn({ ...fields, 'The same password again': 'something else' }, 'Create account');
+    expect(await screen.findByRole('alert')).toHaveTextContent('not the same');
+    await fillIn({ 'The same password again': password }, 'Create account');
+    expect(await screen.findByRole('status')).toHaveTextContent('An admin has to let you in');
+    expect(sentTo(fetch, '/sign-up')).toEqual({ email: 'omar@example.com', password });
+    await user.click(screen.getByRole('button', { name: 'I have an account' }));
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  });
+
+  it('shows what is wrong next to its field', async () => {
+    const message = 'sign up: email: must be an email address\npassword: must have 12 to 128 characters';
+    adminApi({ answers: { '/sign-up': [400, refusal('invalid_request', message)] } });
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Create an account' }));
+    await fillIn(
+      { Email: 'omar@example', 'New password': 'short', 'The same password again': 'short' },
+      'Create account',
+    );
+    expect(await screen.findByText('must be an email address')).toBeInTheDocument();
+    expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      'must have 12 to 128 characters',
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('a password link', () => {
   afterEach(() => {
     history.replaceState(null, '', '/');
   });
 
-  it('offers the company login, and shows the console to who came back from it', async () => {
-    const fetch = adminApi();
-    const { unmount } = show();
-    const link = await screen.findByRole('link', { name: 'Sign in with your company account' });
-    expect(link).toHaveAttribute('href', '/admin/v1/sign-in');
-    unmount();
-    fetch.mockRestore();
-
-    adminApi({ person: sara });
+  it('sets a password, once, and leaves no secret in the address bar', async () => {
+    history.replaceState(null, '', '/#password-link=THESECRET');
+    const fetch = adminApi({ person: sara });
     show();
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'sara@example.com looks' }));
-    expect(await screen.findByLabelText('Admin token')).toBeInTheDocument();
+    expect(await screen.findByRole('form', { name: 'Choose your password' })).toBeInTheDocument();
+    expect(location.hash).toBe('');
+    await fillIn({ 'New password': password, 'The same password again': password }, 'Set password');
+    expect(await screen.findByRole('status')).toHaveTextContent('Your password is set');
+    expect(sentTo(fetch, '/password')).toEqual({ secret: 'THESECRET', password });
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
   });
 
-  it.each([
-    ['refused', 'Ask an admin to add you'],
-    ['failed', 'Try again'],
-  ])('says once why someone came back without a session: %s', async (outcome, message) => {
-    history.replaceState(null, '', `/?sign_in=${outcome}`);
+  it('says when it no longer works, and can be left', async () => {
+    history.replaceState(null, '', '/#password-link=USED');
+    adminApi({ answers: { '/password': [404, refusal('not_found', 'this link was used')] } });
+    show();
+    await fillIn({ 'New password': password, 'The same password again': password }, 'Set password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('this link was used');
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument();
+  });
+});
+
+describe('the admin token', () => {
+  const chooseToken = async () =>
+    user.click(await screen.findByRole('button', { name: 'Use the admin token' }));
+
+  it('is kept in this tab once accepted', async () => {
     adminApi();
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(location.search).toBe('');
-  });
-
-  it('keeps an accepted admin token in this tab, with no company login set up', async () => {
-    adminApi({ companyLogin: false });
-    show();
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Sign in' }));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Admin token'), 'wrong');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await chooseToken();
+    await fillIn({ 'Admin token': 'wrong' }, 'Sign in');
     expect(await screen.findByRole('alert')).toHaveTextContent('That token was not accepted.');
     expect(sessionStorage.getItem(tokenKey)).toBeNull();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText('Admin token'));
-    await user.type(screen.getByLabelText('Admin token'), ' good-token ');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await fillIn({ 'Admin token': ' good-token ' }, 'Sign in');
     const signedIn = await screen.findByRole('button', { name: 'token changes' });
     expect(sessionStorage.getItem(tokenKey)).toBe('good-token');
-
     await user.click(signedIn);
-    expect(await screen.findByLabelText('Admin token')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument();
     expect(sessionStorage.getItem(tokenKey)).toBeNull();
   });
 
-  it('starts signed in when the tab already holds the token', async () => {
+  it('starts signed in when the tab already holds it', async () => {
     sessionStorage.setItem(tokenKey, 'good-token');
     adminApi();
     show();
     expect(await screen.findByRole('button', { name: 'token changes' })).toBeInTheDocument();
   });
 
-  it('says when the API cannot be reached', async () => {
+  it('is not blamed when the API cannot be reached', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
     show();
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be reached');
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Admin token'), 'good-token');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await chooseToken();
+    await fillIn({ 'Admin token': 'good-token' }, 'Sign in');
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be reached');
   });
 });

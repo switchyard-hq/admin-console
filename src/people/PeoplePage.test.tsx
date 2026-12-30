@@ -8,10 +8,10 @@ const sara: Person = {
   id: 'p1',
   email: 'sara@example.com',
   role: 'admin',
-  has_signed_in: true,
+  status: 'active',
   added_at: '2026-12-29T15:51:14Z',
 };
-const omar: Person = { ...sara, id: 'p2', email: 'omar@example.com', role: 'member', has_signed_in: false };
+const omar: Person = { ...sara, id: 'p2', email: 'omar@example.com', role: 'member', status: 'invited' };
 
 const rowOf = async (email: string) => within(await screen.findByRole('row', { name: new RegExp(email) }));
 
@@ -24,6 +24,7 @@ describe('PeoplePage', () => {
       .mockResolvedValueOnce([{ ...omar, role: 'approver' }])
       .mockResolvedValue([]);
     client.addPerson.mockResolvedValue(omar);
+    client.createPasswordLink.mockResolvedValue({ secret: 'THESECRET' });
     client.changeRole.mockResolvedValue(omar);
     client.removePerson.mockResolvedValue();
     renderAt('/people', client);
@@ -34,8 +35,17 @@ describe('PeoplePage', () => {
     await user.click(screen.getByRole('button', { name: 'Add person' }));
     expect(client.addPerson).toHaveBeenCalledWith({ email: 'omar@example.com', role: 'member' });
     const row = await rowOf('omar@example.com');
-    expect(row.getByText('Not signed in yet')).toBeInTheDocument();
+    expect(row.getByText('Has no password yet')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveValue('');
+    expect(client.createPasswordLink).toHaveBeenCalledWith('p2');
+    const link = within(await screen.findByRole('status'));
+    expect(
+      link.getByText(`${location.origin}${import.meta.env.BASE_URL}#password-link=THESECRET`),
+    ).toBeInTheDocument();
+    await user.click(link.getByRole('button', { name: 'I have saved it' }));
+    expect(screen.queryByText(/THESECRET/)).not.toBeInTheDocument();
+    await user.click(row.getByRole('button', { name: 'Password link' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Send this link to omar@example.com');
 
     await user.selectOptions(row.getByLabelText('Role of omar@example.com'), 'Approver');
     expect(client.changeRole).toHaveBeenCalledWith('p2', 'approver');
@@ -50,7 +60,35 @@ describe('PeoplePage', () => {
     expect(await screen.findByText('Nobody yet.')).toBeInTheDocument();
   });
 
-  it('does not let admins change themselves', async () => {
+  it('lets in who signed up, with a role, or turns them down', async () => {
+    const client = fakeClient();
+    const waiting = (id: string, email: string): Person => ({ id, email, status: 'waiting' });
+    client.listPeople.mockResolvedValue([
+      waiting('p3', 'lena@example.com'),
+      waiting('p4', 'spam@example.com'),
+    ]);
+    client.changeRole.mockResolvedValue(omar);
+    client.removePerson.mockResolvedValue();
+    renderAt('/people', client);
+    const user = userEvent.setup();
+
+    const list = within(await screen.findByRole('region', { name: 'Waiting to be let in' }));
+    const rowIn = (email: string) =>
+      within(
+        list.getAllByRole('listitem').filter((item) => item.textContent.includes(email))[0] ?? document.body,
+      );
+    const lena = rowIn('lena@example.com');
+    const spam = rowIn('spam@example.com');
+    await user.selectOptions(list.getByLabelText('Role for lena@example.com'), 'Approver');
+    await user.click(lena.getByRole('button', { name: 'Let in' }));
+    expect(client.changeRole).toHaveBeenCalledWith('p3', 'approver');
+    await user.click(spam.getByRole('button', { name: 'Turn down' }));
+    await user.click(spam.getByRole('button', { name: 'Confirm' }));
+    expect(client.removePerson).toHaveBeenCalledWith('p4');
+    expect(screen.getByText('Nobody yet.')).toBeInTheDocument();
+  });
+
+  it('does not let admins change or remove themselves', async () => {
     const client = fakeClient();
     client.listPeople.mockResolvedValue([sara, omar]);
     renderAt('/people', client, { me: { email: 'sara@example.com', role: 'admin' } });
@@ -58,8 +96,8 @@ describe('PeoplePage', () => {
     const own = await rowOf('sara@example.com');
     expect(own.getByText('(you)')).toBeInTheDocument();
     expect(own.getByText('Admin')).toBeInTheDocument();
-    expect(own.getByText('Has signed in')).toBeInTheDocument();
-    expect(own.queryByRole('button')).not.toBeInTheDocument();
+    expect(own.getByText('Can sign in')).toBeInTheDocument();
+    expect(own.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
     expect((await rowOf('omar@example.com')).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
   });
 
@@ -92,7 +130,7 @@ describe('members and approvers', () => {
       client.monthToDate.mockResolvedValue({ cost_micros: 0 });
       client.keysLastUsed.mockResolvedValue([]);
       client.listKeys.mockResolvedValue([{ id: 'k1', name: 'laptop', prefix: 'sk-sy-1', active: true }]);
-      client.listPeople.mockResolvedValue([sara]);
+      client.listPeople.mockResolvedValue([sara, { id: 'p3', email: 'lena@example.com', status: 'waiting' }]);
       client.listFiles.mockResolvedValue({
         files: [
           {

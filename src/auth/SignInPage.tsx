@@ -1,107 +1,160 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useState } from 'react';
 import { ApiError, type Client } from '../api/client';
+import { Field } from '../ui/Field';
+import { EntryCard, SubmitButton } from './EntryCard';
+import { PasswordFields } from './PasswordFields';
+import { usePasswords } from './usePasswords';
+import { useSubmit } from './useSubmit';
 
-/** What team-manager says, as ?sign_in=..., when it sends someone back without a session. */
-const outcomes: Record<string, string> = {
-  refused: 'You are not on the list of people who may use this console. Ask an admin to add you.',
-  failed: 'Signing in did not work. Try again.',
-};
+type Way = 'sign in' | 'sign up' | 'admin token';
 
 interface SignInPageProps {
   client: Client;
   /** Why it is not known who is signed in. */
   problem?: string | undefined;
+  notice?: string | undefined;
+  /** Shows the console to who has just signed in. */
+  onSignedIn: () => Promise<void>;
   /** Signs in with an admin token; rejects if the API does not accept it. */
   onToken: (token: string) => Promise<void>;
 }
 
-/** SignInPage signs people in with their company account, or with the admin token. */
-export function SignInPage({ client, problem, onToken }: SignInPageProps) {
-  const [companyLogin, setCompanyLogin] = useState(false);
-  const [outcome] = useState(() => outcomes[new URLSearchParams(location.search).get('sign_in') ?? '']);
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState<string>();
-  const [checking, setChecking] = useState(false);
+/** SignInPage signs people in and up, and lets the admin token in. */
+export function SignInPage({ client, problem, notice, onSignedIn, onToken }: SignInPageProps) {
+  const [way, setWay] = useState<Way>('sign in');
+  const other = (to: Way, label: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        setWay(to);
+      }}
+      className="block text-sm text-slate-600 underline hover:text-slate-900"
+    >
+      {label}
+    </button>
+  );
 
-  useEffect(() => {
-    // A reload should not say it again.
-    if (outcome) history.replaceState(history.state, '', location.pathname);
-  }, [outcome]);
-  useEffect(() => {
-    // When this cannot be read, the admin token is still there to use.
-    client.signInOptions().then(
-      (options) => {
-        setCompanyLogin(options.company_login ?? false);
-      },
-      () => undefined,
-    );
-  }, [client]);
-
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const token = draft.trim();
-    if (!token) return;
-    setChecking(true);
-    setError(undefined);
-    try {
-      await onToken(token);
-    } catch (e) {
-      setError(
-        e instanceof ApiError && e.status === 401
-          ? 'That token was not accepted.'
-          : e instanceof Error
-            ? e.message
-            : 'Sign-in failed.',
-      );
-      setChecking(false);
-    }
+  if (way === 'sign up') {
+    return <SignUp client={client}>{other('sign in', 'I have an account')}</SignUp>;
   }
-
-  const message = error ?? outcome ?? problem;
+  if (way === 'admin token') {
+    return <AdminToken onToken={onToken}>{other('sign in', 'Use an email and password')}</AdminToken>;
+  }
   return (
-    <main className="mx-auto mt-24 max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-lg font-semibold">Switchyard console</h1>
-      {message && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {message}
-        </p>
-      )}
-      {companyLogin && (
-        <>
-          <a
-            href="/admin/v1/sign-in"
-            className="mt-4 block rounded bg-slate-900 px-3 py-2 text-center text-white"
-          >
-            Sign in with your company account
-          </a>
-          <p className="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-500">
-            Or use the admin token, to add the first people or when the company login is down.
-          </p>
-        </>
-      )}
-      <form className="mt-4 space-y-3" onSubmit={(e) => void submit(e)}>
-        <label className="block text-sm font-medium" htmlFor="admin-token">
-          Admin token
-        </label>
-        <input
-          id="admin-token"
+    <SignIn client={client} problem={problem} notice={notice} onSignedIn={onSignedIn}>
+      {other('sign up', 'Create an account')}
+      {other('admin token', 'Use the admin token')}
+      <p className="text-xs text-slate-500">Forgot your password? Ask an admin for a password link.</p>
+    </SignIn>
+  );
+}
+
+function SignIn({
+  client,
+  problem,
+  notice,
+  onSignedIn,
+  children,
+}: Omit<SignInPageProps, 'onToken'> & { children: React.ReactNode }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const form = useSubmit(async () => {
+    await client.signIn({ email, password });
+    await onSignedIn();
+  });
+  return (
+    <EntryCard title="Sign in to Switchyard" notice={notice} problem={form.problem ?? problem}>
+      <form aria-label="Sign in" className="space-y-3" onSubmit={form.onSubmit}>
+        <EmailField value={email} onChange={setEmail} />
+        <Field
+          label="Password"
           type="password"
-          autoComplete="off"
-          className="w-full rounded border border-slate-300 px-3 py-2"
-          value={draft}
+          autoComplete="current-password"
+          required
+          value={password}
           onChange={(e) => {
-            setDraft(e.target.value);
+            setPassword(e.target.value);
           }}
         />
-        <p className="text-xs text-slate-500">Kept in this tab only, until you sign out or close it.</p>
-        <button
-          type="submit"
-          disabled={checking}
-          className={`w-full rounded px-3 py-2 disabled:opacity-50 ${companyLogin ? 'border border-slate-300 text-slate-700' : 'bg-slate-900 text-white'}`}
-        >
-          {checking ? 'Checking…' : 'Sign in'}
-        </button>
+        <SubmitButton busy={form.busy}>Sign in</SubmitButton>
       </form>
-    </main>
+      {children}
+    </EntryCard>
+  );
+}
+
+function SignUp({ client, children }: { client: Client; children: React.ReactNode }) {
+  const [email, setEmail] = useState('');
+  const passwords = usePasswords();
+  const [asked, setAsked] = useState(false);
+  const form = useSubmit(async () => {
+    await client.signUp({ email, password: passwords.checked() });
+    setAsked(true);
+  });
+  if (asked) {
+    return (
+      <EntryCard
+        title="Almost there"
+        notice="An admin has to let you in. Tell them you signed up; then sign in with your email and password."
+      >
+        {children}
+      </EntryCard>
+    );
+  }
+  return (
+    <EntryCard title="Create an account" problem={form.problem}>
+      <form aria-label="Create an account" className="space-y-3" onSubmit={form.onSubmit}>
+        <EmailField value={email} error={form.fields.email} onChange={setEmail} />
+        <PasswordFields passwords={passwords} error={form.fields.password} />
+        <SubmitButton busy={form.busy}>Create account</SubmitButton>
+      </form>
+      {children}
+    </EntryCard>
+  );
+}
+
+function AdminToken({ onToken, children }: Pick<SignInPageProps, 'onToken'> & { children: React.ReactNode }) {
+  const [token, setToken] = useState('');
+  const form = useSubmit(async () => {
+    try {
+      await onToken(token.trim());
+    } catch (e) {
+      throw e instanceof ApiError && e.status === 401 ? new Error('That token was not accepted.') : e;
+    }
+  });
+  return (
+    <EntryCard title="Use the admin token" problem={form.problem}>
+      <form aria-label="Admin sign-in" className="space-y-3" onSubmit={form.onSubmit}>
+        <Field
+          label="Admin token"
+          type="password"
+          autoComplete="off"
+          required
+          hint="Kept in this tab only, until you sign out or close it."
+          value={token}
+          onChange={(e) => {
+            setToken(e.target.value);
+          }}
+        />
+        <SubmitButton busy={form.busy}>Sign in</SubmitButton>
+      </form>
+      {children}
+    </EntryCard>
+  );
+}
+
+function EmailField(props: { value: string; error?: string | undefined; onChange: (email: string) => void }) {
+  return (
+    <Field
+      label="Email"
+      type="email"
+      autoComplete="username"
+      required
+      value={props.value}
+      error={props.error}
+      onChange={(e) => {
+        props.onChange(e.target.value);
+      }}
+    />
   );
 }

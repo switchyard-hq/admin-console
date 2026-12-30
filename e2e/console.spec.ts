@@ -1,8 +1,16 @@
-import { expect, test } from '@playwright/test';
-import { colleague, fakeAdminApi, fakeToken } from './fake-api';
+import { expect, test, type Page } from '@playwright/test';
+import { fakeAdminApi, fakeToken } from './fake-api';
 
 const live = Boolean(process.env.CONSOLE_URL);
 const token = live ? (process.env.ADMIN_TOKEN ?? '') : fakeToken;
+
+/** Opens the console at path with the admin token. */
+async function useAdminToken(page: Page, path = './') {
+  await page.goto(path);
+  await page.getByRole('button', { name: 'Use the admin token' }).click();
+  await page.getByLabel('Admin token').fill(token);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   if (!live) await fakeAdminApi(page);
@@ -12,6 +20,7 @@ test('admin creates a team, issues a key and revokes it', async ({ page }) => {
   const slug = `e2e-${Date.now().toString(36)}`;
   await page.goto('./');
 
+  await page.getByRole('button', { name: 'Use the admin token' }).click();
   await page.getByLabel('Admin token').fill('wrong-token');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('alert')).toHaveText('That token was not accepted.');
@@ -54,9 +63,7 @@ test('admin creates a team, issues a key and revokes it', async ({ page }) => {
 
 test('admin sees why a file is refused and has it checked again', async ({ page }) => {
   test.skip(live, 'Needs known files; the umbrella repo tests the file list on a stack.');
-  await page.goto('./files');
-  await page.getByLabel('Admin token').fill(token);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await useAdminToken(page, './files');
 
   await page.getByLabel('Status').selectOption('Refused');
   const row = page.getByRole('row').filter({ hasText: 'pay.docx' });
@@ -67,29 +74,53 @@ test('admin sees why a file is refused and has it checked again', async ({ page 
   await expect(row).toContainText('Ready');
 });
 
-test('a colleague signs in with their company account once an admin adds them', async ({ page }) => {
-  test.skip(live, 'Needs the fake company login; the umbrella repo signs people in on a stack.');
-  const companyAccount = page.getByRole('link', { name: 'Sign in with your company account' });
-  await page.goto('./');
-  await companyAccount.click();
-  await expect(page.getByRole('alert')).toContainText('Ask an admin to add you');
-
-  await page.getByLabel('Admin token').fill(token);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+test('a colleague signs up, is let in, and gets a new password', async ({ page }) => {
+  const colleague = `omar-${Date.now().toString(36)}@example.com`;
+  const signIn = async (password: string) => {
+    await page.getByLabel('Email').fill(colleague);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  };
   const menu = page.getByRole('navigation', { name: 'Main' });
-  await menu.getByRole('link', { name: 'People' }).click();
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(colleague);
-  await page.getByRole('button', { name: 'Add person' }).click();
-  await expect(page.getByRole('row').filter({ hasText: colleague })).toContainText('Not signed in yet');
+  await page.getByLabel('New password').fill('four words in a row');
+  await page.getByLabel('The same password again').fill('four words in a row');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('status')).toContainText('An admin has to let you in');
+  await page.getByRole('button', { name: 'I have an account' }).click();
+  await signIn('four words in a row');
+  await expect(page.getByRole('alert')).toContainText('An admin has to let you in');
+
+  await useAdminToken(page);
+  await menu.getByRole('link', { name: 'People' }).click();
+  const waiting = page.getByRole('listitem').filter({ hasText: colleague });
+  await waiting.getByRole('button', { name: 'Let in' }).click();
+  await expect(page.getByRole('row').filter({ hasText: colleague })).toContainText('Can sign in');
   await menu.getByRole('button', { name: 'Sign out' }).click();
 
-  await companyAccount.click();
+  await signIn('four words in a row');
   await expect(menu).toContainText(colleague);
   await menu.getByRole('link', { name: 'Teams' }).click();
   await expect(page.getByRole('heading', { name: 'Teams' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New team' })).toHaveCount(0);
   await menu.getByRole('button', { name: 'Sign out' }).click();
-  await expect(companyAccount).toBeVisible();
+
+  await useAdminToken(page);
+  await menu.getByRole('link', { name: 'People' }).click();
+  const row = page.getByRole('row').filter({ hasText: colleague });
+  await row.getByRole('button', { name: 'Password link' }).click();
+  const link = (await page.getByRole('status').locator('code').textContent()) ?? '';
+  await menu.getByRole('button', { name: 'Sign out' }).click();
+  await page.goto(link);
+  await page.getByLabel('New password').fill('another good one');
+  await page.getByLabel('The same password again').fill('another good one');
+  await page.getByRole('button', { name: 'Set password' }).click();
+  await expect(page.getByRole('status')).toContainText('Your password is set');
+  await signIn('another good one');
+  await expect(menu).toContainText(colleague);
 });
 
 test('swagger ui lists the gateway API', async ({ page, baseURL }) => {
