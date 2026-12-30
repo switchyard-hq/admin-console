@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import type { APIKey, IssuedKey } from '../api/client';
-import { useClient } from '../auth/session';
+import { useClient, useIsAdmin } from '../auth/session';
 import { formatDate } from '../format/date';
 import { ConfirmButton } from '../ui/Confirm';
 import { ErrorText, Field } from '../ui/Field';
@@ -9,6 +9,7 @@ import { ErrorText, Field } from '../ui/Field';
 /** KeysPanel lists a team's API keys, issues new ones and revokes them. */
 export function KeysPanel({ teamId, archived }: { teamId: string; archived: boolean }) {
   const client = useClient();
+  const isAdmin = useIsAdmin();
   const queries = useQueryClient();
   const keys = useQuery({ queryKey: ['teams', teamId, 'keys'], queryFn: () => client.listKeys(teamId) });
   const activity = useQuery({ queryKey: ['keys', 'last-used'], queryFn: () => client.keysLastUsed() });
@@ -32,7 +33,7 @@ export function KeysPanel({ teamId, archived }: { teamId: string; archived: bool
           }}
         />
       ) : (
-        !archived && <IssueKeyForm teamId={teamId} onIssued={setIssued} />
+        isAdmin && !archived && <IssueKeyForm teamId={teamId} onIssued={setIssued} />
       )}
       <ErrorText error={keys.error ?? revoke.error} />
       <table className="w-full rounded-lg bg-white text-left text-sm shadow-sm">
@@ -57,7 +58,7 @@ export function KeysPanel({ teamId, archived }: { teamId: string; archived: bool
               <td className="px-3 py-2">{formatDate(lastUsed.get(key.id), 'Not yet')}</td>
               <td className="px-3 py-2">{key.revoked_at ? 'Revoked' : key.active ? 'Active' : 'Expired'}</td>
               <td className="px-3 py-2 text-right">
-                {!key.revoked_at && (
+                {isAdmin && !key.revoked_at && (
                   <ConfirmButton
                     label="Revoke"
                     question={`Revoke key ${key.name ?? ''}?`}

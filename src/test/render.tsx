@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { vi, type Mock } from 'vitest';
-import type { Client } from '../api/client';
+import type { Client, Me } from '../api/client';
 import { TestSession } from '../auth/SessionProvider';
 import { newQueryClient, routes } from '../routes';
 
@@ -13,6 +13,13 @@ export type FakeClient = { [K in keyof Client]: Mock<Client[K]> };
 export function fakeClient(): FakeClient {
   const unanswered = () => Promise.reject(new Error('not answered in this test'));
   return {
+    me: vi.fn(unanswered),
+    signInOptions: vi.fn(unanswered),
+    signOut: vi.fn(unanswered),
+    listPeople: vi.fn(unanswered),
+    addPerson: vi.fn(unanswered),
+    changeRole: vi.fn(unanswered),
+    removePerson: vi.fn(unanswered),
     listTeams: vi.fn(unanswered),
     getTeam: vi.fn(unanswered),
     createTeam: vi.fn(unanswered),
@@ -29,13 +36,17 @@ export function fakeClient(): FakeClient {
   };
 }
 
-/** renderAt renders the console at path with client answering. */
-export function renderAt(path: string, client: FakeClient, onSignOut = () => undefined) {
+/** renderAt renders the console at path with client answering, for an admin unless me says otherwise. */
+export function renderAt(
+  path: string,
+  client: FakeClient,
+  { onSignOut = () => undefined, me }: { onSignOut?: () => void; me?: Me } = {},
+) {
   const queries = newQueryClient(onSignOut);
   queries.setDefaultOptions({ queries: { retry: false } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(
-    <TestSession client={client} onSignOut={onSignOut}>
+    <TestSession client={client} me={me} onSignOut={onSignOut}>
       <QueryClientProvider client={queries}>
         <RouterProvider router={router} />
       </QueryClientProvider>

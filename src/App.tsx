@@ -4,12 +4,11 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { useSession } from './auth/session';
 import { SessionProvider } from './auth/SessionProvider';
-import { TokenGate } from './auth/TokenGate';
 import { newQueryClient, routes } from './routes';
 
 function Console() {
-  const { signOut } = useSession();
-  const [queries] = useState(() => newQueryClient(signOut));
+  const { expire } = useSession();
+  const [queries] = useState(() => newQueryClient(expire));
   const [router] = useState(() => createBrowserRouter(routes, { basename: import.meta.env.BASE_URL }));
   return (
     <QueryClientProvider client={queries}>
@@ -22,9 +21,7 @@ function Console() {
 export function App() {
   return (
     <SessionProvider>
-      <TokenGate>
-        <Console />
-      </TokenGate>
+      <Console />
     </SessionProvider>
   );
 }
