@@ -11,7 +11,7 @@
 
 ```text
 browser ──/console/──▶ edge ──▶ admin-console (nginx, :8081)
-browser ──/admin/v1/teams, /keys/{id}/revoke, /people, /me, /sign-in, /sign-out──▶ edge ──▶ team-manager
+browser ──/admin/v1/teams, /keys/{id}/revoke, /people, /me, /sign-up, /sign-in, /password, /sign-out──▶ edge ──▶ team-manager
 browser ──/admin/v1/spend, /admin/v1/reports, /admin/v1/keys/last-used──▶ edge ──▶ usage-ledger
 browser ──/admin/v1/knowledge──▶ edge ──▶ knowledge-base (optional)
 ```
@@ -20,14 +20,14 @@ The console and the admin APIs share the edge's origin, so its Content Security 
 
 ## What it does
 
-| Page     | Use                                                                                                                                                                                                                                                | Calls                      |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Sign in  | With your company account, if an admin has added you. The session is in a cookie no script can read. The admin token also works, to add the first people or when the company login is down; it is kept in this browser tab only (`sessionStorage`) | team-manager               |
-| Overview | This month's spend, requests and tokens, and each team's spend against its budget, flagged over 80% and over budget                                                                                                                                | team-manager, usage-ledger |
-| Teams    | Create a team; open one to change its rate limit and budget, archive it, and issue and revoke its keys. A new key is shown once, with a copy button; the console never stores it                                                                   | team-manager, usage-ledger |
-| Reports  | Spend and tokens per team, model or day over any period, with a total row                                                                                                                                                                          | usage-ledger               |
-| Files    | The knowledge base's files: their state, why one is refused, and a button to have one checked again                                                                                                                                                | knowledge-base             |
-| People   | Who may sign in: add someone by email, change their role, remove them                                                                                                                                                                              | team-manager               |
+| Page     | Use                                                                                                                                                                                                                                                                                                     | Calls                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Sign in  | Create an account and wait for an admin to let you in; sign in with your email and password; choose a password with a link from an admin. The session is in a cookie no script can read. The admin token also works, to let the first people in; it is kept in this browser tab only (`sessionStorage`) | team-manager               |
+| Overview | This month's spend, requests and tokens, and each team's spend against its budget, flagged over 80% and over budget                                                                                                                                                                                     | team-manager, usage-ledger |
+| Teams    | Create a team; open one to change its rate limit and budget, archive it, and issue and revoke its keys. A new key is shown once, with a copy button; the console never stores it                                                                                                                        | team-manager, usage-ledger |
+| Reports  | Spend and tokens per team, model or day over any period, with a total row                                                                                                                                                                                                                               | usage-ledger               |
+| Files    | The knowledge base's files: their state, why one is refused, and a button to have one checked again                                                                                                                                                                                                     | knowledge-base             |
+| People   | Who may use the console: let in or turn down who signed up, add someone, change a role, remove them, and make a link to choose a password with                                                                                                                                                          | team-manager               |
 
 Members and approvers can look at every page; the buttons that change something show for admins only. The services check the role too.
 

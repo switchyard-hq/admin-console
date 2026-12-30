@@ -14,11 +14,14 @@ export function fakeClient(): FakeClient {
   const unanswered = () => Promise.reject(new Error('not answered in this test'));
   return {
     me: vi.fn(unanswered),
-    signInOptions: vi.fn(unanswered),
+    signUp: vi.fn(unanswered),
+    signIn: vi.fn(unanswered),
+    choosePassword: vi.fn(unanswered),
     signOut: vi.fn(unanswered),
     listPeople: vi.fn(unanswered),
     addPerson: vi.fn(unanswered),
     changeRole: vi.fn(unanswered),
+    createPasswordLink: vi.fn(unanswered),
     removePerson: vi.fn(unanswered),
     listTeams: vi.fn(unanswered),
     getTeam: vi.fn(unanswered),

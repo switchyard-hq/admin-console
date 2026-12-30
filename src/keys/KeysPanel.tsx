@@ -5,6 +5,7 @@ import { useClient, useIsAdmin } from '../auth/session';
 import { formatDate } from '../format/date';
 import { ConfirmButton } from '../ui/Confirm';
 import { ErrorText, Field } from '../ui/Field';
+import { ShownOnce } from '../ui/ShownOnce';
 
 /** KeysPanel lists a team's API keys, issues new ones and revokes them. */
 export function KeysPanel({ teamId, archived }: { teamId: string; archived: boolean }) {
@@ -26,8 +27,9 @@ export function KeysPanel({ teamId, archived }: { teamId: string; archived: bool
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">API keys</h2>
       {issued ? (
-        <NewKey
-          issued={issued}
+        <ShownOnce
+          title={`Copy the key for ${issued.key.name ?? ''} now. It is shown only once.`}
+          secret={issued.plaintext}
           onDismiss={() => {
             setIssued(null);
           }}
@@ -139,31 +141,5 @@ function IssueKeyForm({ teamId, onIssued }: { teamId: string; onIssued: (key: Is
       </button>
       <ErrorText error={issue.error} />
     </form>
-  );
-}
-
-function NewKey({ issued, onDismiss }: { issued: IssuedKey; onDismiss: () => void }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div role="status" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-4">
-      <p className="font-medium">Copy the key for {issued.key.name} now. It is shown only once.</p>
-      <code className="block rounded bg-white px-3 py-2 font-mono text-sm break-all">{issued.plaintext}</code>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard.writeText(issued.plaintext).then(() => {
-              setCopied(true);
-            });
-          }}
-          className="rounded bg-slate-900 px-3 py-1.5 text-white"
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-        <button type="button" onClick={onDismiss} className="rounded px-3 py-1.5 text-slate-700">
-          I have saved it
-        </button>
-      </div>
-    </div>
   );
 }
