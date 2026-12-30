@@ -1,5 +1,5 @@
 // A typed client for the admin API (/admin/v1), which the edge splits
-// between the services: teams and keys go to team-manager, spend and
+// between the services: teams, keys and people go to team-manager, spend and
 // reports to usage-ledger, files to knowledge-base. Types come from each
 // service's OpenAPI document (npm run gen:api).
 import type { components as knowledgeBase } from './knowledge-base-schema';
@@ -14,6 +14,10 @@ export type APIKey = TeamManagerSchemas['APIKey'];
 export type CreateTeamRequest = TeamManagerSchemas['CreateTeamRequest'];
 export type UpdateTeamRequest = TeamManagerSchemas['UpdateTeamRequest'];
 export type IssueKeyRequest = TeamManagerSchemas['IssueKeyRequest'];
+export type Me = TeamManagerSchemas['Me'];
+export type Person = TeamManagerSchemas['Person'];
+export type Role = NonNullable<Person['role']>;
+export type SignInOptions = TeamManagerSchemas['SignInOptions'];
 export type MonthSpend = UsageLedgerSchemas['MonthSpend'];
 export type SpendReport = UsageLedgerSchemas['SpendReport'];
 export type SpendTotal = UsageLedgerSchemas['SpendTotal'];
@@ -58,6 +62,14 @@ export interface IssuedKey {
 }
 
 export interface Client {
+  /** Who is signed in. */
+  me: () => Promise<Me>;
+  signInOptions: () => Promise<SignInOptions>;
+  signOut: () => Promise<void>;
+  listPeople: () => Promise<Person[]>;
+  addPerson: (person: { email: string; role: Role }) => Promise<Person>;
+  changeRole: (id: string, role: Role) => Promise<Person>;
+  removePerson: (id: string) => Promise<void>;
   listTeams: () => Promise<Team[]>;
   getTeam: (id: string) => Promise<Team>;
   createTeam: (team: CreateTeamRequest) => Promise<Team>;
@@ -74,7 +86,10 @@ export interface Client {
   checkFileAgain: (id: string) => Promise<void>;
 }
 
-/** createClient talks to the admin API at baseUrl with the token getToken returns. */
+/**
+ * createClient talks to the admin API at baseUrl with the admin token
+ * getToken returns; without one, the browser sends the session cookie.
+ */
 export function createClient(baseUrl: string, getToken: () => string | null): Client {
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -106,6 +121,13 @@ export function createClient(baseUrl: string, getToken: () => string | null): Cl
 
   const id = encodeURIComponent;
   return {
+    me: () => call('GET', '/me'),
+    signInOptions: () => call('GET', '/sign-in/options'),
+    signOut: () => call('POST', '/sign-out'),
+    listPeople: async () => (await call<TeamManagerSchemas['PersonList']>('GET', '/people')).data ?? [],
+    addPerson: (person) => call('POST', '/people', person),
+    changeRole: (personId, role) => call('PATCH', `/people/${id(personId)}`, { role }),
+    removePerson: (personId) => call('POST', `/people/${id(personId)}/remove`),
     listTeams: async () => (await call<TeamManagerSchemas['TeamList']>('GET', '/teams')).data ?? [],
     getTeam: (teamId) => call('GET', `/teams/${id(teamId)}`),
     createTeam: (team) => call('POST', '/teams', team),

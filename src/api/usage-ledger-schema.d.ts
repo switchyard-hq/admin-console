@@ -30,7 +30,7 @@ export interface paths {
                         "application/json": components["schemas"]["KeyActivityList"];
                     };
                 };
-                /** @description missing or wrong admin token */
+                /** @description not signed in, or wrong admin token */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -41,6 +41,15 @@ export interface paths {
                 };
                 /** @description too many failed logins from this IP */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description who is signed in cannot be checked now */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -103,7 +112,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description missing or wrong admin token */
+                /** @description not signed in, or wrong admin token */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -114,6 +123,15 @@ export interface paths {
                 };
                 /** @description too many failed logins from this IP */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description who is signed in cannot be checked now */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -175,7 +193,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description missing or wrong admin token */
+                /** @description not signed in, or wrong admin token */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -186,6 +204,15 @@ export interface paths {
                 };
                 /** @description too many failed logins from this IP */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description who is signed in cannot be checked now */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -434,7 +461,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Error: {
-            /** @description invalid_request, unauthorized, too_many_attempts, invalid_service_token or internal_error. */
+            /**
+             * @description invalid_request, unauthorized, too_many_attempts, sign_in_unavailable, invalid_service_token or
+             *     internal_error.
+             */
             code?: string;
             message?: string;
             /** @enum {string} */

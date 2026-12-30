@@ -1,15 +1,18 @@
 import { createContext, useContext } from 'react';
-import type { Client } from '../api/client';
+import type { Client, Me } from '../api/client';
 
 // The admin token lives in sessionStorage: it survives a reload but not
-// closing the tab, and is never written anywhere else.
+// closing the tab, and is never written anywhere else. A person's session is
+// in a cookie that no script can read.
 export const tokenKey = 'switchyard.admin-token';
 
 export interface Session {
-  token: string | null;
+  /** Who is signed in: a person, or whoever holds the admin token (no email). */
+  me: Me;
   client: Client;
-  signIn: (token: string) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
+  /** Back to the sign-in page, once the API stops accepting the session. */
+  expire: () => void;
 }
 
 export const SessionContext = createContext<Session | null>(null);
@@ -24,4 +27,12 @@ export function useSession(): Session {
 /** useClient gives the admin API client. */
 export function useClient(): Client {
   return useSession().client;
+}
+
+/**
+ * useIsAdmin says whether to offer changes; members and approvers may only
+ * look. The services check it too: this only hides what they would refuse.
+ */
+export function useIsAdmin(): boolean {
+  return useSession().me.role === 'admin';
 }

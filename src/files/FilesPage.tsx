@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FileStatus, KnowledgeFile } from '../api/client';
-import { useClient } from '../auth/session';
+import { useClient, useIsAdmin } from '../auth/session';
 import { formatDateTime } from '../format/date';
 import { ErrorText } from '../ui/Field';
 
@@ -19,6 +19,7 @@ const refreshMs = 3_000;
 /** FilesPage lists the knowledge base's files with their states, and has one checked again. */
 export function FilesPage() {
   const client = useClient();
+  const isAdmin = useIsAdmin();
   const queries = useQueryClient();
   const [status, setStatus] = useState<FileStatus | ''>('');
   const files = useInfiniteQuery({
@@ -95,7 +96,7 @@ export function FilesPage() {
                 <td className="px-3 py-2 text-right">{file.passages.toLocaleString('en-US')}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(file.updated_at)}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
-                  {file.status !== 'deleted' && (
+                  {isAdmin && file.status !== 'deleted' && (
                     <button
                       type="button"
                       disabled={recheck.isPending}

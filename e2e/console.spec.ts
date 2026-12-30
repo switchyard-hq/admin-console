@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fakeAdminApi, fakeToken } from './fake-api';
+import { colleague, fakeAdminApi, fakeToken } from './fake-api';
 
 const live = Boolean(process.env.CONSOLE_URL);
 const token = live ? (process.env.ADMIN_TOKEN ?? '') : fakeToken;
@@ -65,6 +65,31 @@ test('admin sees why a file is refused and has it checked again', async ({ page 
   await page.getByLabel('Status').selectOption('All');
   await row.getByRole('button', { name: 'Check again' }).click();
   await expect(row).toContainText('Ready');
+});
+
+test('a colleague signs in with their company account once an admin adds them', async ({ page }) => {
+  test.skip(live, 'Needs the fake company login; the umbrella repo signs people in on a stack.');
+  const companyAccount = page.getByRole('link', { name: 'Sign in with your company account' });
+  await page.goto('./');
+  await companyAccount.click();
+  await expect(page.getByRole('alert')).toContainText('Ask an admin to add you');
+
+  await page.getByLabel('Admin token').fill(token);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await menu.getByRole('link', { name: 'People' }).click();
+  await page.getByLabel('Email').fill(colleague);
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await expect(page.getByRole('row').filter({ hasText: colleague })).toContainText('Not signed in yet');
+  await menu.getByRole('button', { name: 'Sign out' }).click();
+
+  await companyAccount.click();
+  await expect(menu).toContainText(colleague);
+  await menu.getByRole('link', { name: 'Teams' }).click();
+  await expect(page.getByRole('heading', { name: 'Teams' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New team' })).toHaveCount(0);
+  await menu.getByRole('button', { name: 'Sign out' }).click();
+  await expect(companyAccount).toBeVisible();
 });
 
 test('swagger ui lists the gateway API', async ({ page, baseURL }) => {

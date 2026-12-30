@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useClient } from '../auth/session';
+import { useClient, useIsAdmin } from '../auth/session';
 import { formatDollars } from '../format/money';
 import { ErrorText } from '../ui/Field';
 import { TeamForm } from './TeamForm';
@@ -9,6 +9,7 @@ import { TeamForm } from './TeamForm';
 /** TeamsPage lists the teams and creates new ones. */
 export function TeamsPage() {
   const client = useClient();
+  const isAdmin = useIsAdmin();
   const teams = useQuery({ queryKey: ['teams'], queryFn: () => client.listTeams() });
   const [creating, setCreating] = useState(false);
 
@@ -16,7 +17,7 @@ export function TeamsPage() {
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Teams</h1>
-        {!creating && (
+        {isAdmin && !creating && (
           <button
             type="button"
             onClick={() => {

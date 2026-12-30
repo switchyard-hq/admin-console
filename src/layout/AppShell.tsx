@@ -1,16 +1,20 @@
+import { useMutation } from '@tanstack/react-query';
 import { NavLink, Outlet } from 'react-router';
 import { useSession } from '../auth/session';
+import { ErrorText } from '../ui/Field';
 
 const links = [
   { to: '/', label: 'Overview', end: true },
   { to: '/teams', label: 'Teams', end: false },
   { to: '/reports', label: 'Reports', end: false },
   { to: '/files', label: 'Files', end: false },
+  { to: '/people', label: 'People', end: false },
 ];
 
 /** AppShell is the navigation around every page. */
 export function AppShell() {
-  const { signOut } = useSession();
+  const { me, signOut } = useSession();
+  const leave = useMutation({ mutationFn: signOut });
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
@@ -28,16 +32,21 @@ export function AppShell() {
               {link.label}
             </NavLink>
           ))}
+          <span className="ml-auto text-sm text-slate-600">{me.email ?? 'Admin token'}</span>
           <button
             type="button"
-            onClick={signOut}
-            className="ml-auto text-sm text-slate-500 hover:text-slate-900"
+            disabled={leave.isPending}
+            onClick={() => {
+              leave.mutate();
+            }}
+            className="text-sm text-slate-500 hover:text-slate-900 disabled:opacity-50"
           >
             Sign out
           </button>
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-6">
+        <ErrorText error={leave.error} />
         <Outlet />
       </main>
     </div>

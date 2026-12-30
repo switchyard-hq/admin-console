@@ -23,11 +23,23 @@ interface Key {
   revoked_at?: string;
 }
 
+interface Person {
+  id: string;
+  email: string;
+  role: string;
+  has_signed_in: boolean;
+  added_at: string;
+}
+
 export const fakeToken = 'e2e-admin-token';
+/** Who the fake company login signs in, once an admin has added them. */
+export const colleague = 'omar@example.com';
 
 export async function fakeAdminApi(page: Page): Promise<void> {
   const teams: Team[] = [];
   const keys: Key[] = [];
+  const people: Person[] = [];
+  let signedIn: Person | undefined;
   const files = [
     { key: 'knowledge/shared/leave.md', status: 'ready', reason: null as string | null, passages: 4 },
     { key: 'knowledge/teams/people/pay.docx', status: 'refused', reason: 'a pay column', passages: 0 },
@@ -39,14 +51,54 @@ export async function fakeAdminApi(page: Page): Promise<void> {
 
   await page.route('**/admin/v1/**', async (route) => {
     const request = route.request();
-    if (request.headers().authorization !== `Bearer ${fakeToken}`) {
-      return json(route, 401, { error: { code: 'unauthorized', message: 'invalid admin token' } });
-    }
     const url = new URL(request.url());
     const path = url.pathname.replace(/^.*\/admin\/v1/, '');
     const method = request.method();
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     let match: RegExpExecArray | null;
+
+    if (path === '/sign-in/options') return json(route, 200, { company_login: true });
+    if (path === '/sign-in') {
+      signedIn = people.find((p) => p.email === colleague);
+      if (signedIn) signedIn.has_signed_in = true;
+      const back = signedIn ? '/console/' : '/console/?sign_in=refused';
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace(${JSON.stringify(back)})</script>`,
+      });
+    }
+    const { authorization } = request.headers();
+    const byToken = authorization === `Bearer ${fakeToken}`;
+    if (!byToken && (authorization || !signedIn)) {
+      return json(route, 401, { error: { code: 'unauthorized', message: 'sign in' } });
+    }
+    const role = byToken ? 'admin' : signedIn?.role;
+    if (path === '/me') return json(route, 200, byToken ? { role } : { email: signedIn?.email, role });
+    if (path === '/sign-out') {
+      signedIn = undefined;
+      return route.fulfill({ status: 204 });
+    }
+    if (method !== 'GET' && role !== 'admin') {
+      return json(route, 403, { error: { code: 'forbidden', message: 'only an admin may do this' } });
+    }
+    if (path === '/people' && method === 'GET') return json(route, 200, { data: people });
+    if (path === '/people') {
+      const person: Person = {
+        id: `person-${next++}`,
+        email: String(body.email),
+        role: String(body.role),
+        has_signed_in: false,
+        added_at: now(),
+      };
+      people.push(person);
+      return json(route, 201, person);
+    }
+    if ((match = /^\/people\/([^/]+)$/.exec(path)) && method === 'PATCH') {
+      const person = people.find((p) => p.id === match?.[1]);
+      if (!person) return json(route, 404, { error: { code: 'not_found', message: 'person not found' } });
+      person.role = String(body.role);
+      return json(route, 200, person);
+    }
 
     if (path === '/teams' && method === 'GET') return json(route, 200, { data: teams });
     if (path === '/teams' && method === 'POST') {

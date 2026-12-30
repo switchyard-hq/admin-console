@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { useClient } from '../auth/session';
+import { useClient, useIsAdmin } from '../auth/session';
 import { KeysPanel } from '../keys/KeysPanel';
 import { formatDollars } from '../format/money';
 import { ConfirmButton } from '../ui/Confirm';
@@ -12,6 +12,7 @@ import { TeamForm } from './TeamForm';
 export function TeamPage() {
   const { id = '' } = useParams();
   const client = useClient();
+  const isAdmin = useIsAdmin();
   const queries = useQueryClient();
   const team = useQuery({ queryKey: ['teams', id], queryFn: () => client.getTeam(id) });
   const spend = useQuery({ queryKey: ['spend', id], queryFn: () => client.monthToDate(id) });
@@ -43,27 +44,29 @@ export function TeamPage() {
         {archived ? (
           <span className="rounded bg-slate-200 px-2 py-1 text-sm">Archived</span>
         ) : (
-          <div className="flex items-center gap-4">
-            {!editing && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditing(true);
+          isAdmin && (
+            <div className="flex items-center gap-4">
+              {!editing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(true);
+                  }}
+                  className="text-sm text-blue-700 hover:underline"
+                >
+                  Edit limits
+                </button>
+              )}
+              <ConfirmButton
+                label="Archive team"
+                question={`Archive ${current.name ?? 'this team'}? Its keys stop working.`}
+                disabled={archive.isPending}
+                onConfirm={() => {
+                  archive.mutate();
                 }}
-                className="text-sm text-blue-700 hover:underline"
-              >
-                Edit limits
-              </button>
-            )}
-            <ConfirmButton
-              label="Archive team"
-              question={`Archive ${current.name ?? 'this team'}? Its keys stop working.`}
-              disabled={archive.isPending}
-              onConfirm={() => {
-                archive.mutate();
-              }}
-            />
-          </div>
+              />
+            </div>
+          )
         )}
       </div>
       <ErrorText error={archive.error} />
