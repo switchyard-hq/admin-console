@@ -8,7 +8,7 @@ import { sumTotals } from '../reports/totals';
 import { ErrorText } from '../ui/Field';
 
 /** Share of a budget at which a team is flagged. */
-export const warnAt = 0.8;
+const warnAt = 0.8;
 
 /** OverviewPage shows this month's spend, and each team against its budget. */
 export function OverviewPage() {

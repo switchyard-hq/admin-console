@@ -462,8 +462,8 @@ export interface components {
     schemas: {
         Error: {
             /**
-             * @description invalid_request, unauthorized, too_many_attempts, sign_in_unavailable, invalid_service_token or
-             *     internal_error.
+             * @description invalid_request, unauthorized, too_many_attempts, sign_in_unavailable, invalid_service_token,
+             *     not_found, method_not_allowed or internal_error.
              */
             code?: string;
             message?: string;

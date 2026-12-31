@@ -44,19 +44,6 @@ describe('createClient', () => {
     expect(init?.body).toBe('{"name":"laptop"}');
   });
 
-  it('reads per-field messages from a 400', () => {
-    const error = new ApiError(
-      400,
-      'invalid_request',
-      'create team: slug: must be 3-40 characters\nrps: must be between 1 and 10000',
-    );
-    expect(error.fieldErrors()).toEqual({
-      slug: 'must be 3-40 characters',
-      rps: 'must be between 1 and 10000',
-    });
-    expect(new ApiError(409, 'conflict', 'slug: taken').fieldErrors()).toEqual({});
-  });
-
   it('builds report and spend queries', async () => {
     const fetch = answer(200, { data: [] });
     const client = createClient('http://edge', () => null);

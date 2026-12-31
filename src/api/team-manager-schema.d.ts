@@ -1677,7 +1677,7 @@ export interface components {
         Error: {
             /**
              * @description invalid_request, unauthorized, forbidden, too_many_attempts, invalid_service_token, not_found, conflict,
-             *     wrong_credentials, waiting_for_admin or internal_error.
+             *     method_not_allowed, request_too_large, wrong_credentials, waiting_for_admin or internal_error.
              */
             code?: string;
             message?: string;
