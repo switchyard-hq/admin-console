@@ -8,7 +8,7 @@ import openapiTS, { astToString } from 'openapi-typescript';
 import { fileURLToPath } from 'node:url';
 import converter from 'swagger2openapi';
 
-for (const service of ['team-manager', 'usage-ledger', 'knowledge-base']) {
+for (const service of ['team-manager', 'usage-ledger', 'knowledge-base', 'agent-runner']) {
   const source = new URL(`../resources/api/${service}.json`, import.meta.url);
   const target = new URL(`../src/api/${service}-schema.d.ts`, import.meta.url);
   const document = JSON.parse(await readFile(source, 'utf8'));

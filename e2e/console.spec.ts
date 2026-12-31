@@ -123,6 +123,35 @@ test('a colleague signs up, is let in, and gets a new password', async ({ page }
   await expect(menu).toContainText(colleague);
 });
 
+test('an approver approves a ticket an agent drafted', async ({ page }) => {
+  test.skip(live, 'Needs a drafted ticket; the umbrella repo tests approvals on a stack.');
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Email').fill('sara@example.com');
+  await page.getByLabel('New password').fill('four words in a row');
+  await page.getByLabel('The same password again').fill('four words in a row');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await useAdminToken(page, './people');
+  // The admin token names nobody, so it may let the approver in but not approve.
+  await expect(menu.getByRole('link', { name: 'Approvals' })).toHaveCount(0);
+  await page.getByLabel('Role for sara@example.com').selectOption('approver');
+  await page.getByRole('button', { name: 'Let in' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'sara@example.com' })).toContainText('Can sign in');
+  await menu.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByLabel('Email').fill('sara@example.com');
+  await page.getByLabel('Password').fill('four words in a row');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await menu.getByRole('link', { name: 'Approvals' }).click();
+  const ticket = page.getByRole('article', { name: 'Speed up refunds' });
+  await expect(ticket).toContainText('Refunds take ten days [1].');
+  await ticket.getByRole('button', { name: 'Approve' }).click();
+  await ticket.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByRole('status')).toContainText('is being created');
+  await expect(page.getByText('No ticket waits for a decision.')).toBeVisible();
+});
+
 test('swagger ui lists the gateway API', async ({ page, baseURL }) => {
   test.skip(!live, 'Swagger UI is served by the service; run against a stack (CONSOLE_URL).');
   await page.goto(new URL('/docs', baseURL).toString());

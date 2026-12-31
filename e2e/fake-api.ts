@@ -44,6 +44,20 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     { key: 'knowledge/shared/leave.md', status: 'ready', reason: null as string | null, passages: 4 },
     { key: 'knowledge/teams/people/pay.docx', status: 'refused', reason: 'a pay column', passages: 0 },
   ].map((file, i) => ({ ...file, id: `file-${i + 1}`, updated_at: new Date().toISOString() }));
+  let tickets = [
+    {
+      run_id: 'run-1',
+      team_id: 'support',
+      goal: 'Find out why refunds are slow',
+      ticket: {
+        title: 'Speed up refunds',
+        body: 'Refunds take ten days [1].',
+        sources: [{ id: 1, document: 'refunds.md', section: 'Refunds', quote: 'ten days' }],
+      },
+      created_at: new Date().toISOString(),
+      decide_by: new Date().toISOString(),
+    },
+  ];
   let next = 1;
   const now = () => new Date().toISOString();
   const json = (route: Route, status: number, body: unknown) =>
@@ -90,7 +104,11 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       signedIn = undefined;
       return route.fulfill({ status: 204 });
     }
-    if (method !== 'GET' && role !== 'admin') {
+    // Tickets are for approvers too, but take a person: the token names nobody.
+    const mayAct = path.startsWith('/agents/')
+      ? !byToken && ['approver', 'admin'].includes(role ?? '')
+      : method === 'GET' || role === 'admin';
+    if (!mayAct) {
       return json(route, 403, { error: { code: 'forbidden', message: 'only an admin may do this' } });
     }
     if (path === '/people' && method === 'GET') return json(route, 200, { data: people });
@@ -170,6 +188,11 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     }
     if (path === '/reports/spend')
       return json(route, 200, { group_by: url.searchParams.get('group_by'), data: [] });
+    if (path === '/agents/approvals') return json(route, 200, { approvals: tickets });
+    if ((match = /^\/agents\/approvals\/([^/]+)$/.exec(path)) && method === 'POST') {
+      tickets = tickets.filter((ticket) => ticket.run_id !== match?.[1]);
+      return route.fulfill({ status: 204 });
+    }
     if (path === '/knowledge/files') {
       const status = url.searchParams.get('status');
       const found = files.filter((f) => !status || f.status === status);

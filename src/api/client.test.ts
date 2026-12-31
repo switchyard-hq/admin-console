@@ -93,6 +93,22 @@ describe('createClient', () => {
     ]);
   });
 
+  it('lists tickets that wait and sends a decision', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{"approvals":[]}'))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const client = createClient('', () => null);
+    expect(await client.listApprovals()).toEqual([]);
+    await client.decide('r1', 'approve');
+
+    expect(fetch.mock.calls.map(([url, init]) => [init?.method, url, init?.body])).toEqual([
+      ['GET', '/admin/v1/agents/approvals', undefined],
+      ['POST', '/admin/v1/agents/approvals/r1', '{"decision":"approve"}'],
+    ]);
+  });
+
   it('reports an unreachable API and a body that is not JSON', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('offline'));
     await expect(createClient('', () => 't').keysLastUsed()).rejects.toMatchObject({

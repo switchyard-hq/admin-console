@@ -31,8 +31,17 @@ export function useClient(): Client {
 
 /**
  * useIsAdmin says whether to offer changes; members and approvers may only
- * look. The services check it too: this only hides what they would refuse.
+ * look, except that approvers decide on tickets (useMayApprove). The services check it too: this only hides what they would refuse.
  */
 export function useIsAdmin(): boolean {
   return useSession().me.role === 'admin';
+}
+
+/**
+ * useMayApprove says whether to offer the agents' tickets for a decision. It
+ * takes a person: the admin token names nobody, so agent-runner refuses it.
+ */
+export function useMayApprove(): boolean {
+  const { me } = useSession();
+  return Boolean(me.email) && (me.role === 'approver' || me.role === 'admin');
 }
