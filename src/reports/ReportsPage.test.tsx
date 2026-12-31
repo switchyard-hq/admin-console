@@ -40,12 +40,14 @@ function reportClient() {
 }
 
 describe('ReportsPage', () => {
-  it('shows team names', async () => {
+  it('shows each team by name, and the total', async () => {
     renderAt('/reports', reportClient());
 
     expect(await screen.findByText('Support')).toBeInTheDocument();
     expect(screen.getByText('t9')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Team' })).toBeInTheDocument();
+    const total = within(screen.getByText('Total').closest('tr') as HTMLElement);
+    for (const sum of ['4', '40', '8', '$0.00']) expect(total.getByText(sum)).toBeInTheDocument();
   });
 
   it('regroups by model', async () => {
@@ -59,17 +61,6 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('gemini-3.6-flash')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Model' })).toBeInTheDocument();
     expect(client.spendReport).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), 'model');
-  });
-
-  it('shows total row', async () => {
-    renderAt('/reports', reportClient());
-
-    await screen.findByText('Support');
-    const total = screen.getByText('Total').closest('tr') as HTMLElement;
-    expect(within(total).getByText('4')).toBeInTheDocument();
-    expect(within(total).getByText('40')).toBeInTheDocument();
-    expect(within(total).getByText('8')).toBeInTheDocument();
-    expect(within(total).getByText('$0.00')).toBeInTheDocument();
   });
 
   it('asks again for a new period and shows the API refusing it', async () => {

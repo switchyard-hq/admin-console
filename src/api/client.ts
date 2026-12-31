@@ -1,8 +1,5 @@
-// A typed client for the admin API (/admin/v1), which the edge splits
-// between the services: teams, keys and people go to team-manager, spend and
-// reports to usage-ledger, files to knowledge-base, approvals and
-// agent runs to agent-runner. Types come from each service's OpenAPI document (npm run
-// gen:api).
+// The admin API's typed client. The edge splits /admin/v1 between the services;
+// the types come from each one's OpenAPI document (npm run gen:api).
 import type { components as agentRunner } from './agent-runner-schema';
 import type { components as knowledgeBase } from './knowledge-base-schema';
 import type { components as teamManager } from './team-manager-schema';
@@ -14,25 +11,25 @@ type KnowledgeBaseSchemas = knowledgeBase['schemas'];
 type AgentRunnerSchemas = agentRunner['schemas'];
 export type Team = TeamManagerSchemas['Team'];
 export type APIKey = TeamManagerSchemas['APIKey'];
-export type CreateTeamRequest = TeamManagerSchemas['CreateTeamRequest'];
-export type UpdateTeamRequest = TeamManagerSchemas['UpdateTeamRequest'];
-export type IssueKeyRequest = TeamManagerSchemas['IssueKeyRequest'];
+type CreateTeamRequest = TeamManagerSchemas['CreateTeamRequest'];
+type UpdateTeamRequest = TeamManagerSchemas['UpdateTeamRequest'];
+type IssueKeyRequest = TeamManagerSchemas['IssueKeyRequest'];
 export type Me = TeamManagerSchemas['Me'];
 export type Person = TeamManagerSchemas['Person'];
 export type Role = NonNullable<Person['role']>;
-export type Credentials = TeamManagerSchemas['Credentials'];
-export type PasswordLink = TeamManagerSchemas['PasswordLink'];
-export type MonthSpend = UsageLedgerSchemas['MonthSpend'];
-export type SpendReport = UsageLedgerSchemas['SpendReport'];
+type Credentials = TeamManagerSchemas['Credentials'];
+type PasswordLink = TeamManagerSchemas['PasswordLink'];
+type MonthSpend = UsageLedgerSchemas['MonthSpend'];
+type SpendReport = UsageLedgerSchemas['SpendReport'];
 export type SpendTotal = UsageLedgerSchemas['SpendTotal'];
-export type KeyActivity = UsageLedgerSchemas['KeyActivity'];
+type KeyActivity = UsageLedgerSchemas['KeyActivity'];
 export type KnowledgeFile = KnowledgeBaseSchemas['FileBody'];
-export type KnowledgeFiles = KnowledgeBaseSchemas['FilesBody'];
+type KnowledgeFiles = KnowledgeBaseSchemas['FilesBody'];
 export type FileStatus = KnowledgeBaseSchemas['Status'];
 export type WaitingTicket = AgentRunnerSchemas['WaitingTicketBody'];
 export type Choice = AgentRunnerSchemas['Choice'];
 export type AgentRun = AgentRunnerSchemas['RecordedRunBody'];
-export type AgentRuns = AgentRunnerSchemas['HistoryBody'];
+type AgentRuns = AgentRunnerSchemas['HistoryBody'];
 export type RunStatus = AgentRunnerSchemas['Status'];
 export type GroupBy = 'team' | 'model' | 'day';
 

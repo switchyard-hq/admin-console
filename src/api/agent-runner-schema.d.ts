@@ -362,10 +362,10 @@ export interface components {
             tokens_used: number;
             /** Create Ticket */
             create_ticket: boolean;
-            ticket: components["schemas"]["TicketBody"] | null;
-            approval: components["schemas"]["ApprovalBody"] | null;
             /** Ticket Url */
             ticket_url: string | null;
+            ticket: components["schemas"]["TicketBody"] | null;
+            approval: components["schemas"]["ApprovalBody"] | null;
             /** Steps */
             steps: components["schemas"]["StepBody"][];
         };
