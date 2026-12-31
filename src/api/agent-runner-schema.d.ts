@@ -8,7 +8,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Runs
+         * @description List the team's runs.
+         */
+        get: operations["list_runs_v1_agents_runs_get"];
         put?: never;
         /**
          * Start
@@ -35,7 +39,13 @@ export interface paths {
         get: operations["show_v1_agents_runs__run_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete
+         * @description Delete the goal and the ticket of a run that has ended; the team's later runs do not know of it.
+         *
+         *     What it used stays on record, and who decided about its ticket.
+         */
+        delete: operations["delete_v1_agents_runs__run_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -143,6 +153,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/agents/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description List the runs of every team, or of one.
+         */
+        get: operations["list_runs_admin_v1_agents_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -208,11 +238,97 @@ export interface components {
             code: string;
         };
         /**
+         * HistoryBody
+         * @description A page of at most 50 runs, the newest first; send next_before as before to get the next, null if none.
+         */
+        HistoryBody: {
+            /** Runs */
+            runs: components["schemas"]["RecordedRunBody"][];
+            /** Next Before */
+            next_before: string | null;
+        };
+        /**
+         * ListedRunBody
+         * @description A run in a list; ask for the run itself to get its ticket and steps.
+         */
+        ListedRunBody: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["Status"];
+            reason: components["schemas"]["Reason"] | null;
+            /** Goal */
+            goal: string;
+            /** Model */
+            model: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Steps Taken */
+            steps_taken: number;
+            /** Tokens Used */
+            tokens_used: number;
+            /** Create Ticket */
+            create_ticket: boolean;
+            /** Ticket Url */
+            ticket_url: string | null;
+        };
+        /**
          * Reason
          * @description Why a run failed.
          * @enum {string}
          */
         Reason: "step_limit" | "token_limit" | "time_limit" | "pickup_limit" | "budget_exceeded" | "key_not_active" | "model_refused" | "malformed_reply" | "nothing_found" | "sensitive_result" | "rejected" | "approval_expired" | "ticket_refused" | "internal_error";
+        /**
+         * RecordedRunBody
+         * @description A run of any team, and who decided about its ticket; goal is null once its team has deleted it.
+         */
+        RecordedRunBody: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            status: components["schemas"]["Status"];
+            reason: components["schemas"]["Reason"] | null;
+            /** Goal */
+            goal: string | null;
+            /** Model */
+            model: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Steps Taken */
+            steps_taken: number;
+            /** Tokens Used */
+            tokens_used: number;
+            /** Create Ticket */
+            create_ticket: boolean;
+            decision: components["schemas"]["Decision"] | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Ticket Url */
+            ticket_url: string | null;
+        };
         /**
          * RunBody
          * @description A run: its state, what it used, each step, and the ticket once it is drafted.
@@ -252,6 +368,16 @@ export interface components {
             ticket_url: string | null;
             /** Steps */
             steps: components["schemas"]["StepBody"][];
+        };
+        /**
+         * RunsBody
+         * @description A page of at most 50 runs, the newest first; send next_before as before to get the next, null if none.
+         */
+        RunsBody: {
+            /** Runs */
+            runs: components["schemas"]["ListedRunBody"][];
+            /** Next Before */
+            next_before: string | null;
         };
         /**
          * SourceBody
@@ -374,6 +500,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_runs_v1_agents_runs_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["Status"] | null;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunsBody"];
+                };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     start_v1_agents_runs_post: {
         parameters: {
             query?: never;
@@ -429,6 +587,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunBody"];
                 };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_v1_agents_runs__run_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Any error */
             default: {
@@ -580,6 +767,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_runs_admin_v1_agents_runs_get: {
+        parameters: {
+            query?: {
+                team_id?: string | null;
+                status?: components["schemas"]["Status"] | null;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryBody"];
+                };
             };
             /** @description Any error */
             default: {

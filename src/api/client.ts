@@ -1,7 +1,7 @@
 // A typed client for the admin API (/admin/v1), which the edge splits
 // between the services: teams, keys and people go to team-manager, spend and
-// reports to usage-ledger, files to knowledge-base, approvals to
-// agent-runner. Types come from each service's OpenAPI document (npm run
+// reports to usage-ledger, files to knowledge-base, approvals and
+// agent runs to agent-runner. Types come from each service's OpenAPI document (npm run
 // gen:api).
 import type { components as agentRunner } from './agent-runner-schema';
 import type { components as knowledgeBase } from './knowledge-base-schema';
@@ -31,6 +31,9 @@ export type KnowledgeFiles = KnowledgeBaseSchemas['FilesBody'];
 export type FileStatus = KnowledgeBaseSchemas['Status'];
 export type WaitingTicket = AgentRunnerSchemas['WaitingTicketBody'];
 export type Choice = AgentRunnerSchemas['Choice'];
+export type AgentRun = AgentRunnerSchemas['RecordedRunBody'];
+export type AgentRuns = AgentRunnerSchemas['HistoryBody'];
+export type RunStatus = AgentRunnerSchemas['Status'];
 export type GroupBy = 'team' | 'model' | 'day';
 
 /** An error the admin API answered with, or a failure to reach it. */
@@ -97,6 +100,8 @@ export interface Client {
   /** The agents' tickets that wait for a decision, the oldest first. */
   listApprovals: () => Promise<WaitingTicket[]>;
   decide: (runId: string, decision: Choice) => Promise<void>;
+  /** The agents' runs that follow before, the newest first; an empty filter leaves nothing out. */
+  listRuns: (wanted: { status: RunStatus | ''; teamId: string; before: string }) => Promise<AgentRuns>;
 }
 
 /**
@@ -179,5 +184,12 @@ export function createClient(baseUrl: string, getToken: () => string | null): Cl
     listApprovals: async () =>
       (await call<AgentRunnerSchemas['ApprovalsBody']>('GET', '/agents/approvals')).approvals,
     decide: (runId, decision) => call('POST', `/agents/approvals/${id(runId)}`, { decision }),
+    listRuns: ({ status, teamId, before }) => {
+      const query = new URLSearchParams();
+      if (status) query.set('status', status);
+      if (teamId) query.set('team_id', teamId);
+      if (before) query.set('before', before);
+      return call('GET', `/agents/runs?${query.toString()}`);
+    },
   };
 }

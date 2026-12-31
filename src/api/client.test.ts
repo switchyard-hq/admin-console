@@ -109,6 +109,22 @@ describe('createClient', () => {
     ]);
   });
 
+  it('lists agent runs, sending only the filters that are set', async () => {
+    const page = { runs: [], next_before: null };
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(page))));
+
+    const client = createClient('', () => null);
+    expect(await client.listRuns({ status: '', teamId: '', before: '' })).toEqual(page);
+    await client.listRuns({ status: 'failed', teamId: 't1', before: 'r1' });
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/admin/v1/agents/runs?',
+      '/admin/v1/agents/runs?status=failed&team_id=t1&before=r1',
+    ]);
+  });
+
   it('reports an unreachable API and a body that is not JSON', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('offline'));
     await expect(createClient('', () => 't').keysLastUsed()).rejects.toMatchObject({
