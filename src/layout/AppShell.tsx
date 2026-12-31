@@ -10,7 +10,10 @@ const links = [
   { to: '/files', label: 'Files', end: false },
   { to: '/people', label: 'People', end: false },
 ];
-const approvals = { to: '/approvals', label: 'Approvals', end: false };
+const forApprovers = [
+  { to: '/approvals', label: 'Approvals', end: false },
+  { to: '/runs', label: 'Agent runs', end: false },
+];
 
 /** AppShell is the navigation around every page. */
 export function AppShell() {
@@ -22,7 +25,7 @@ export function AppShell() {
       <header className="border-b border-slate-200 bg-white">
         <nav className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3" aria-label="Main">
           <span className="font-semibold">Switchyard</span>
-          {(mayApprove ? [...links, approvals] : links).map((link) => (
+          {(mayApprove ? [...links, ...forApprovers] : links).map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
