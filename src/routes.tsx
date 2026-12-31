@@ -7,6 +7,7 @@ import { AppShell } from './layout/AppShell';
 import { OverviewPage } from './overview/OverviewPage';
 import { PeoplePage } from './people/PeoplePage';
 import { ReportsPage } from './reports/ReportsPage';
+import { RunsPage } from './runs/RunsPage';
 import { TeamPage } from './teams/TeamPage';
 import { TeamsPage } from './teams/TeamsPage';
 
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
       { path: 'reports', element: <ReportsPage /> },
       { path: 'files', element: <FilesPage /> },
       { path: 'approvals', element: <ApprovalsPage /> },
+      { path: 'runs', element: <RunsPage /> },
       { path: 'people', element: <PeoplePage /> },
     ],
   },

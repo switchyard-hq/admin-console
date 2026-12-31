@@ -150,6 +150,11 @@ test('an approver approves a ticket an agent drafted', async ({ page }) => {
   await ticket.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByRole('status')).toContainText('is being created');
   await expect(page.getByText('No ticket waits for a decision.')).toBeVisible();
+
+  await menu.getByRole('link', { name: 'Agent runs' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Find out why refunds are slow' })).toContainText(
+    'approved by sara@example.com',
+  );
 });
 
 test('swagger ui lists the gateway API', async ({ page, baseURL }) => {

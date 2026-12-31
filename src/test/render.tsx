@@ -38,6 +38,7 @@ export function fakeClient(): FakeClient {
     checkFileAgain: vi.fn(unanswered),
     listApprovals: vi.fn(unanswered),
     decide: vi.fn(unanswered),
+    listRuns: vi.fn(unanswered),
   };
 }
 

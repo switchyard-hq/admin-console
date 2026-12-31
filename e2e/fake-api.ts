@@ -58,6 +58,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       decide_by: new Date().toISOString(),
     },
   ];
+  const runs: Record<string, unknown>[] = [];
   let next = 1;
   const now = () => new Date().toISOString();
   const json = (route: Route, status: number, body: unknown) =>
@@ -188,9 +189,28 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     }
     if (path === '/reports/spend')
       return json(route, 200, { group_by: url.searchParams.get('group_by'), data: [] });
+    if (path === '/agents/runs') return json(route, 200, { runs, next_before: null });
     if (path === '/agents/approvals') return json(route, 200, { approvals: tickets });
     if ((match = /^\/agents\/approvals\/([^/]+)$/.exec(path)) && method === 'POST') {
-      tickets = tickets.filter((ticket) => ticket.run_id !== match?.[1]);
+      const decided = tickets.find((ticket) => ticket.run_id === match?.[1]);
+      tickets = tickets.filter((ticket) => ticket !== decided);
+      runs.push({
+        id: decided?.run_id,
+        team_id: decided?.team_id,
+        status: 'succeeded',
+        reason: null,
+        goal: decided?.goal,
+        model: 'smart',
+        created_at: now(),
+        started_at: now(),
+        ended_at: now(),
+        steps_taken: 9,
+        tokens_used: 700,
+        create_ticket: true,
+        decision: 'approved',
+        decided_by: signedIn?.email,
+        ticket_url: 'https://tickets.example/7',
+      });
       return route.fulfill({ status: 204 });
     }
     if (path === '/knowledge/files') {
