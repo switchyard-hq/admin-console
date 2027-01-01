@@ -37,7 +37,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
   const teams: Team[] = [];
   const keys: Key[] = [];
   const people: Person[] = [];
-  const passwords = new Map<string, string>();
+  const newPassword = new Map<string, string>();
   const links = new Map<string, Person>();
   let signedIn: Person | undefined;
   const files = [
@@ -75,12 +75,12 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     if (path === '/sign-up') {
       const email = String(body.email);
       people.push({ id: `person-${next++}`, email, status: 'waiting', added_at: now() });
-      passwords.set(email, String(body.password));
+      newPassword.set(email, String(body.password));
       return route.fulfill({ status: 202 });
     }
     if (path === '/sign-in') {
       const person = people.find((p) => p.email === body.email);
-      if (!person || passwords.get(person.email) !== body.password) {
+      if (!person || newPassword.get(person.email) !== body.password) {
         return json(route, 401, { error: { code: 'wrong_credentials', message: 'wrong password' } });
       }
       if (!person.role) return json(route, 403, { error: { code: 'waiting_for_admin', message: 'wait' } });
@@ -91,7 +91,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       const person = links.get(String(body.secret));
       if (!person) return json(route, 404, { error: { code: 'not_found', message: 'no such link' } });
       links.delete(String(body.secret));
-      passwords.set(person.email, String(body.password));
+      newPassword.set(person.email, String(body.password));
       return route.fulfill({ status: 204 });
     }
     const { authorization } = request.headers();

@@ -9,7 +9,10 @@ describe('AppShell', () => {
     const client = fakeClient();
     client.listTeams.mockResolvedValue([]);
     const signOut = vi.fn();
-    renderAt('/', client, { onSignOut: signOut, me: { email: 'sara@example.com', role: 'member' } });
+    renderAt('/', client, {
+      onSignOut: signOut,
+      currentPerson: { email: 'sara@example.com', role: 'member' },
+    });
     const user = userEvent.setup();
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });

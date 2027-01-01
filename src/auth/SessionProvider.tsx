@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, createClient, type Client, type Me } from '../api/client';
+import { ApiError, createClient, type Client, type CurrentPerson } from '../api/client';
 import { ChoosePasswordPage } from './ChoosePasswordPage';
 import { linkSecretIn } from './passwordLink';
 import { SessionContext, tokenKey } from './session';
@@ -10,7 +10,7 @@ const client = createClient('', () => sessionStorage.getItem(tokenKey));
 /** SessionProvider shows its children to whoever is signed in, and the sign-in page to anyone else. */
 export function SessionProvider({ children }: { children: ReactNode }) {
   // undefined until the admin API has said who is signed in; null when nobody is.
-  const [me, setMe] = useState<Me | null>();
+  const [currentPerson, setCurrentPerson] = useState<CurrentPerson | null>();
   const [problem, setProblem] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [linkSecret, setLinkSecret] = useState(() => linkSecretIn(location.hash));
@@ -21,36 +21,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [linkSecret]);
 
   useEffect(() => {
-    client.me().then(setMe, (error: unknown) => {
+    client.currentPerson().then(setCurrentPerson, (error: unknown) => {
       if (!(error instanceof ApiError && error.status === 401)) {
         setProblem(error instanceof Error ? error.message : 'Something went wrong.');
       }
-      setMe(null);
+      setCurrentPerson(null);
     });
   }, []);
 
   const showSignedIn = useCallback(async () => {
     // A token the API stopped accepting would be sent instead of the session.
     sessionStorage.removeItem(tokenKey);
-    setMe(await client.me());
+    setCurrentPerson(await client.currentPerson());
   }, []);
   const signInWithToken = useCallback(async (token: string) => {
-    const holder = await createClient('', () => token).me();
+    const holder = await createClient('', () => token).currentPerson();
     sessionStorage.setItem(tokenKey, token);
-    setMe(holder);
+    setCurrentPerson(holder);
   }, []);
   const expire = useCallback(() => {
     sessionStorage.removeItem(tokenKey);
     setProblem(undefined);
     setNotice(undefined);
-    setMe(null);
+    setCurrentPerson(null);
   }, []);
   const signOut = useCallback(async () => {
     if (sessionStorage.getItem(tokenKey) === null) await client.signOut();
     expire();
   }, [expire]);
 
-  const session = useMemo(() => (me ? { me, client, signOut, expire } : null), [me, signOut, expire]);
+  const session = useMemo(
+    () => (currentPerson ? { currentPerson, client, signOut, expire } : null),
+    [currentPerson, signOut, expire],
+  );
   if (linkSecret) {
     return (
       <ChoosePasswordPage
@@ -67,7 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       />
     );
   }
-  if (me === undefined) return <p className="mt-24 text-center text-slate-500">Loading…</p>;
+  if (currentPerson === undefined) return <p className="mt-24 text-center text-slate-500">Loading…</p>;
   if (!session) {
     return (
       <SignInPage
@@ -85,18 +88,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 /** TestSession provides a fixed client, for tests. */
 export function TestSession({
   client: testClient,
-  me = { role: 'admin' },
+  currentPerson = { role: 'admin' },
   onSignOut = () => undefined,
   children,
 }: {
   client: Client;
-  me?: Me | undefined;
+  currentPerson?: CurrentPerson | undefined;
   onSignOut?: (() => void) | undefined;
   children: ReactNode;
 }) {
   const session = useMemo(
-    () => ({ me, client: testClient, signOut: () => Promise.resolve().then(onSignOut), expire: onSignOut }),
-    [me, testClient, onSignOut],
+    () => ({
+      currentPerson,
+      client: testClient,
+      signOut: () => Promise.resolve().then(onSignOut),
+      expire: onSignOut,
+    }),
+    [currentPerson, testClient, onSignOut],
   );
   return <SessionContext value={session}>{children}</SessionContext>;
 }

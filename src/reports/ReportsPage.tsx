@@ -5,7 +5,8 @@ import { useClient } from '../auth/session';
 import { monthSoFar } from '../format/date';
 import { formatDollars } from '../format/money';
 import { sumTotals } from './totals';
-import { ErrorText, Field } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
+import { Field } from '../ui/Field';
 
 const groupings: { value: GroupBy; label: string }[] = [
   { value: 'team', label: 'Team' },
@@ -87,11 +88,11 @@ export function ReportsPage() {
           {rows.map((row) => (
             <tr key={row.group} className="border-b border-slate-100">
               <td className="px-3 py-2">{name(row.group)}</td>
-              <Numbers
+              <TotalCells
                 requests={row.requests ?? 0}
-                prompt={row.prompt_tokens ?? 0}
-                completion={row.completion_tokens ?? 0}
-                cost={row.cost_micros ?? 0}
+                promptTokens={row.prompt_tokens ?? 0}
+                completionTokens={row.completion_tokens ?? 0}
+                costMicros={row.cost_micros ?? 0}
               />
             </tr>
           ))}
@@ -107,7 +108,7 @@ export function ReportsPage() {
           <tfoot className="border-t-2 border-slate-300 font-semibold">
             <tr>
               <td className="px-3 py-2">Total</td>
-              <Numbers {...total} />
+              <TotalCells {...total} />
             </tr>
           </tfoot>
         )}
@@ -116,23 +117,23 @@ export function ReportsPage() {
   );
 }
 
-function Numbers({
+function TotalCells({
   requests,
-  prompt,
-  completion,
-  cost,
+  promptTokens,
+  completionTokens,
+  costMicros,
 }: {
   requests: number;
-  prompt: number;
-  completion: number;
-  cost: number;
+  promptTokens: number;
+  completionTokens: number;
+  costMicros: number;
 }) {
   return (
     <>
       <td className="px-3 py-2 text-right">{requests.toLocaleString('en-US')}</td>
-      <td className="px-3 py-2 text-right">{prompt.toLocaleString('en-US')}</td>
-      <td className="px-3 py-2 text-right">{completion.toLocaleString('en-US')}</td>
-      <td className="px-3 py-2 text-right">{formatDollars(cost)}</td>
+      <td className="px-3 py-2 text-right">{promptTokens.toLocaleString('en-US')}</td>
+      <td className="px-3 py-2 text-right">{completionTokens.toLocaleString('en-US')}</td>
+      <td className="px-3 py-2 text-right">{formatDollars(costMicros)}</td>
     </>
   );
 }

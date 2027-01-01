@@ -3,7 +3,8 @@ import { useState, type SubmitEvent } from 'react';
 import { ApiError, type Team } from '../api/client';
 import { useClient } from '../auth/session';
 import { dollarsToMicros, microsToDollars } from '../format/money';
-import { ErrorText, Field } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
+import { Field } from '../ui/Field';
 
 interface TeamFormProps {
   /** The team to change; a new team when left out. */

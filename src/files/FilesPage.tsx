@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FileStatus, KnowledgeFile } from '../api/client';
 import { useClient, useIsAdmin } from '../auth/session';
 import { formatDateTime } from '../format/date';
-import { ErrorText } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
 
 const statuses: Record<FileStatus, { label: string; className: string }> = {
   processing: { label: 'Processing', className: 'bg-slate-100 text-slate-700' },

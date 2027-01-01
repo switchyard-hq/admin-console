@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-interface EntryCardProps {
+interface SignedOutCardProps {
   title: string;
   /** Good news, such as "your password is set". */
   notice?: string | undefined;
@@ -8,8 +8,8 @@ interface EntryCardProps {
   children: ReactNode;
 }
 
-/** EntryCard is the frame of the pages shown before anyone is signed in. */
-export function EntryCard({ title, notice, problem, children }: EntryCardProps) {
+/** SignedOutCard is the frame of the pages shown before anyone is signed in. */
+export function SignedOutCard({ title, notice, problem, children }: SignedOutCardProps) {
   return (
     <main className="mx-auto mt-24 max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="text-lg font-semibold">{title}</h1>
@@ -28,7 +28,7 @@ export function EntryCard({ title, notice, problem, children }: EntryCardProps) 
   );
 }
 
-/** SubmitButton sends the form of an EntryCard. */
+/** SubmitButton sends the form of a SignedOutCard. */
 export function SubmitButton({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
     <button

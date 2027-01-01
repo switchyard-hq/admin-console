@@ -14,7 +14,7 @@ export type APIKey = TeamManagerSchemas['APIKey'];
 type CreateTeamRequest = TeamManagerSchemas['CreateTeamRequest'];
 type UpdateTeamRequest = TeamManagerSchemas['UpdateTeamRequest'];
 type IssueKeyRequest = TeamManagerSchemas['IssueKeyRequest'];
-export type Me = TeamManagerSchemas['Me'];
+export type CurrentPerson = TeamManagerSchemas['Me'];
 export type Person = TeamManagerSchemas['Person'];
 export type Role = NonNullable<Person['role']>;
 type Credentials = TeamManagerSchemas['Credentials'];
@@ -69,7 +69,7 @@ export interface IssuedKey {
 
 export interface Client {
   /** Who is signed in. */
-  me: () => Promise<Me>;
+  currentPerson: () => Promise<CurrentPerson>;
   /** Asks for access; an admin has to let the person in. */
   signUp: (credentials: Credentials) => Promise<void>;
   signIn: (credentials: Credentials) => Promise<void>;
@@ -98,7 +98,7 @@ export interface Client {
   listApprovals: () => Promise<WaitingTicket[]>;
   decide: (runId: string, decision: Choice) => Promise<void>;
   /** The agents' runs that follow before, the newest first; an empty filter leaves nothing out. */
-  listRuns: (wanted: { status: RunStatus | ''; teamId: string; before: string }) => Promise<AgentRuns>;
+  listRuns: (filter: { status: RunStatus | ''; teamId: string; before: string }) => Promise<AgentRuns>;
 }
 
 /**
@@ -136,7 +136,7 @@ export function createClient(baseUrl: string, getToken: () => string | null): Cl
 
   const id = encodeURIComponent;
   return {
-    me: () => call('GET', '/me'),
+    currentPerson: () => call('GET', '/me'),
     signUp: (credentials) => call('POST', '/sign-up', credentials),
     signIn: (credentials) => call('POST', '/sign-in', credentials),
     choosePassword: (choice) => call('POST', '/password', choice),

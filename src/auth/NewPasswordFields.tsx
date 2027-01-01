@@ -1,8 +1,14 @@
 import { Field } from '../ui/Field';
-import type { Passwords } from './usePasswords';
+import type { NewPassword } from './useNewPassword';
 
-/** PasswordFields asks for a new password, twice. */
-export function PasswordFields({ passwords, error }: { passwords: Passwords; error?: string | undefined }) {
+/** NewPasswordFields asks for a new password, twice. */
+export function NewPasswordFields({
+  newPassword,
+  error,
+}: {
+  newPassword: NewPassword;
+  error?: string | undefined;
+}) {
   return (
     <>
       <Field
@@ -12,9 +18,9 @@ export function PasswordFields({ passwords, error }: { passwords: Passwords; err
         required
         hint="At least 12 characters. A few words in a row work well."
         error={error}
-        value={passwords.password}
+        value={newPassword.password}
         onChange={(e) => {
-          passwords.setPassword(e.target.value);
+          newPassword.setPassword(e.target.value);
         }}
       />
       <Field
@@ -22,9 +28,9 @@ export function PasswordFields({ passwords, error }: { passwords: Passwords; err
         type="password"
         autoComplete="new-password"
         required
-        value={passwords.again}
+        value={newPassword.repeated}
         onChange={(e) => {
-          passwords.setAgain(e.target.value);
+          newPassword.setRepeated(e.target.value);
         }}
       />
     </>

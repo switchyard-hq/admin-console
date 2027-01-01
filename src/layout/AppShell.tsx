@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { NavLink, Outlet } from 'react-router';
 import { useMayApprove, useSession } from '../auth/session';
-import { ErrorText } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
 
 const links = [
   { to: '/', label: 'Overview', end: true },
@@ -17,7 +17,7 @@ const forApprovers = [
 
 /** AppShell is the navigation around every page. */
 export function AppShell() {
-  const { me, signOut } = useSession();
+  const { currentPerson, signOut } = useSession();
   const mayApprove = useMayApprove();
   const leave = useMutation({ mutationFn: signOut });
   return (
@@ -37,7 +37,7 @@ export function AppShell() {
               {link.label}
             </NavLink>
           ))}
-          <span className="ml-auto text-sm text-slate-600">{me.email ?? 'Admin token'}</span>
+          <span className="ml-auto text-sm text-slate-600">{currentPerson.email ?? 'Admin token'}</span>
           <button
             type="button"
             disabled={leave.isPending}

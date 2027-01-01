@@ -4,8 +4,8 @@ import { Link, useParams } from 'react-router';
 import { useClient, useIsAdmin } from '../auth/session';
 import { KeysPanel } from '../keys/KeysPanel';
 import { formatDollars } from '../format/money';
-import { ConfirmButton } from '../ui/Confirm';
-import { ErrorText } from '../ui/Field';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { ErrorText } from '../ui/ErrorText';
 import { TeamForm } from './TeamForm';
 
 /** TeamPage shows one team: its limits, this month's spend and its keys. */
@@ -82,10 +82,10 @@ export function TeamPage() {
         />
       ) : (
         <dl className="grid grid-cols-2 gap-4 rounded-lg bg-white p-4 shadow-sm md:grid-cols-4">
-          <Stat label="Requests per second" value={String(current.rps)} />
-          <Stat label="Burst" value={String(current.burst)} />
-          <Stat label="Monthly budget" value={budget ? formatDollars(budget) : 'No budget'} />
-          <Stat
+          <TeamFigure label="Requests per second" value={String(current.rps)} />
+          <TeamFigure label="Burst" value={String(current.burst)} />
+          <TeamFigure label="Monthly budget" value={budget ? formatDollars(budget) : 'No budget'} />
+          <TeamFigure
             label="Spent this month"
             value={
               spend.isPending
@@ -100,7 +100,7 @@ export function TeamPage() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function TeamFigure({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-slate-500">{label}</dt>
