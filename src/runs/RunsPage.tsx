@@ -138,8 +138,8 @@ function Filter({ id, label, value, onChange, children }: FilterProps) {
       <select
         id={id}
         value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
+        onChange={(event) => {
+          onChange(event.target.value);
         }}
         className="mt-1 rounded border border-slate-300 bg-white px-3 py-1.5"
       >

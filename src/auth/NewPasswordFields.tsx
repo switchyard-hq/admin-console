@@ -19,8 +19,8 @@ export function NewPasswordFields({
         hint="At least 12 characters. A few words in a row work well."
         error={error}
         value={newPassword.password}
-        onChange={(e) => {
-          newPassword.setPassword(e.target.value);
+        onChange={(event) => {
+          newPassword.setPassword(event.target.value);
         }}
       />
       <Field
@@ -29,8 +29,8 @@ export function NewPasswordFields({
         autoComplete="new-password"
         required
         value={newPassword.repeated}
-        onChange={(e) => {
-          newPassword.setRepeated(e.target.value);
+        onChange={(event) => {
+          newPassword.setRepeated(event.target.value);
         }}
       />
     </>

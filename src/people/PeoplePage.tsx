@@ -255,8 +255,8 @@ function AddPersonForm({ onAdded }: { onAdded: (person: Person) => void }) {
         value={email}
         required
         error={fieldError}
-        onChange={(e) => {
-          setEmail(e.target.value);
+        onChange={(event) => {
+          setEmail(event.target.value);
         }}
       />
       <div>
@@ -290,8 +290,8 @@ function RoleSelect({ label, value, disabled, onChange }: RoleSelectProps) {
       aria-label={label}
       value={value}
       disabled={disabled}
-      onChange={(e) => {
-        onChange(e.target.value as Role);
+      onChange={(event) => {
+        onChange(event.target.value as Role);
       }}
       className="rounded border border-slate-300 bg-white px-3 py-1.5"
     >

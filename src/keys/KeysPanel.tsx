@@ -121,16 +121,16 @@ function IssueKeyForm({ teamId, onIssued }: { teamId: string; onIssued: (key: Is
         label="Key name"
         value={name}
         required
-        onChange={(e) => {
-          setName(e.target.value);
+        onChange={(event) => {
+          setName(event.target.value);
         }}
       />
       <Field
         label="Expires (optional)"
         type="date"
         value={expires}
-        onChange={(e) => {
-          setExpires(e.target.value);
+        onChange={(event) => {
+          setExpires(event.target.value);
         }}
       />
       <button

@@ -40,16 +40,16 @@ export function ReportsPage() {
           label="From"
           type="date"
           value={period.from}
-          onChange={(e) => {
-            setPeriod({ ...period, from: e.target.value });
+          onChange={(event) => {
+            setPeriod({ ...period, from: event.target.value });
           }}
         />
         <Field
           label="To"
           type="date"
           value={period.to}
-          onChange={(e) => {
-            setPeriod({ ...period, to: e.target.value });
+          onChange={(event) => {
+            setPeriod({ ...period, to: event.target.value });
           }}
         />
         <div>
@@ -59,8 +59,8 @@ export function ReportsPage() {
           <select
             id="group-by"
             value={groupBy}
-            onChange={(e) => {
-              setGroupBy(e.target.value as GroupBy);
+            onChange={(event) => {
+              setGroupBy(event.target.value as GroupBy);
             }}
             className="mt-1 rounded border border-slate-300 px-3 py-1.5"
           >

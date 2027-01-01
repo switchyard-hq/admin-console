@@ -49,8 +49,8 @@ export function FilesPage() {
           <select
             id="file-status"
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as FileStatus | '');
+            onChange={(event) => {
+              setStatus(event.target.value as FileStatus | '');
             }}
             className="mt-1 rounded border border-slate-300 bg-white px-3 py-1.5"
           >

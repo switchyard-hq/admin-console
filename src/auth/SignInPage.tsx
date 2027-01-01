@@ -72,8 +72,8 @@ function SignIn({
           autoComplete="current-password"
           required
           value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
+          onChange={(event) => {
+            setPassword(event.target.value);
           }}
         />
         <SubmitButton busy={form.busy}>Sign in</SubmitButton>
@@ -132,8 +132,8 @@ function AdminToken({ onToken, children }: Pick<SignInPageProps, 'onToken'> & { 
           required
           hint="Kept in this tab only, until you sign out or close it."
           value={token}
-          onChange={(e) => {
-            setToken(e.target.value);
+          onChange={(event) => {
+            setToken(event.target.value);
           }}
         />
         <SubmitButton busy={form.busy}>Sign in</SubmitButton>
@@ -152,8 +152,8 @@ function EmailField(props: { value: string; error?: string | undefined; onChange
       required
       value={props.value}
       error={props.error}
-      onChange={(e) => {
-        props.onChange(e.target.value);
+      onChange={(event) => {
+        props.onChange(event.target.value);
       }}
     />
   );
