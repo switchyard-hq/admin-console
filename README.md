@@ -1,6 +1,6 @@
 # Switchyard admin console
 
-**The operator's screen.** The admin console is the [Switchyard](https://github.com/switchyard-hq/switchyard) web app for running the gateway day to day: create teams, set their rate limits and monthly budgets, issue and revoke their API keys, watch spend against each budget, see which files the knowledge base can use, and decide on the tickets AI agents drafted. It is static files served by unprivileged nginx; it holds no data of its own and calls the admin APIs of team-manager, usage-ledger, knowledge-base and agent-runner through the edge.
+**The operator's screen.** The admin console is the [Switchyard](https://github.com/switchyard-hq/switchyard-platform) web app for running the gateway day to day: create teams, set their rate limits and monthly budgets, issue and revoke their API keys, watch spend against each budget, see which files the knowledge base can use, and decide on the tickets AI agents drafted. It is static files served by unprivileged nginx; it holds no data of its own and calls the admin APIs of team-manager, usage-ledger, knowledge-base and agent-runner through the edge.
 
 [![Quality checks](https://github.com/switchyard-hq/admin-console/actions/workflows/quality-checks.yml/badge.svg)](https://github.com/switchyard-hq/admin-console/actions/workflows/quality-checks.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=switchyard-hq_admin-console&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=switchyard-hq_admin-console)
