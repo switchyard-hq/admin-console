@@ -3,7 +3,8 @@ import { useState, type SubmitEvent } from 'react';
 import { ApiError, type Team } from '../api/client';
 import { useClient } from '../auth/session';
 import { dollarsToMicros, microsToDollars } from '../format/money';
-import { ErrorText, Field } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
+import { Field } from '../ui/Field';
 
 interface TeamFormProps {
   /** The team to change; a new team when left out. */
@@ -72,8 +73,8 @@ export function TeamForm({ team, onDone, onCancel }: TeamFormProps) {
           required
           error={errors.slug}
           hint="3-40 lowercase letters, digits and hyphens"
-          onChange={(e) => {
-            setSlug(e.target.value);
+          onChange={(event) => {
+            setSlug(event.target.value);
           }}
         />
         <Field
@@ -82,8 +83,8 @@ export function TeamForm({ team, onDone, onCancel }: TeamFormProps) {
           disabled={Boolean(team)}
           required
           error={errors.name}
-          onChange={(e) => {
-            setName(e.target.value);
+          onChange={(event) => {
+            setName(event.target.value);
           }}
         />
         <Field
@@ -92,8 +93,8 @@ export function TeamForm({ team, onDone, onCancel }: TeamFormProps) {
           min={1}
           value={rps}
           error={errors.rps}
-          onChange={(e) => {
-            setRps(e.target.value);
+          onChange={(event) => {
+            setRps(event.target.value);
           }}
         />
         <Field
@@ -102,8 +103,8 @@ export function TeamForm({ team, onDone, onCancel }: TeamFormProps) {
           min={1}
           value={burst}
           error={errors.burst}
-          onChange={(e) => {
-            setBurst(e.target.value);
+          onChange={(event) => {
+            setBurst(event.target.value);
           }}
         />
         <Field
@@ -112,8 +113,8 @@ export function TeamForm({ team, onDone, onCancel }: TeamFormProps) {
           value={budget}
           error={errors.budget}
           hint="0 means no budget"
-          onChange={(e) => {
-            setBudget(e.target.value);
+          onChange={(event) => {
+            setBudget(event.target.value);
           }}
         />
       </div>

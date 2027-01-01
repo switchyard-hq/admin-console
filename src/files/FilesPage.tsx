@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FileStatus, KnowledgeFile } from '../api/client';
 import { useClient, useIsAdmin } from '../auth/session';
 import { formatDateTime } from '../format/date';
-import { ErrorText } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
 
 const statuses: Record<FileStatus, { label: string; className: string }> = {
   processing: { label: 'Processing', className: 'bg-slate-100 text-slate-700' },
@@ -49,8 +49,8 @@ export function FilesPage() {
           <select
             id="file-status"
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as FileStatus | '');
+            onChange={(event) => {
+              setStatus(event.target.value as FileStatus | '');
             }}
             className="mt-1 rounded border border-slate-300 bg-white px-3 py-1.5"
           >

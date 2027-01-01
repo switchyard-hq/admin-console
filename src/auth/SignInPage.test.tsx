@@ -1,18 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Me } from '../api/client';
+import type { CurrentPerson } from '../api/client';
 import { tokenKey, useIsAdmin, useSession } from './session';
 import { SessionProvider } from './SessionProvider';
 
-const sara: Me = { email: 'sara@example.com', role: 'member' };
+const sara: CurrentPerson = { email: 'sara@example.com', role: 'member' };
 
 function SignedIn() {
-  const { me, signOut } = useSession();
+  const { currentPerson, signOut } = useSession();
   const isAdmin = useIsAdmin();
   return (
     <button type="button" onClick={() => void signOut()}>
-      {me.email ?? 'token'} {isAdmin ? 'changes' : 'looks'}
+      {currentPerson.email ?? 'token'} {isAdmin ? 'changes' : 'looks'}
     </button>
   );
 }
@@ -33,7 +33,7 @@ const password = 'four words in a row';
 function adminApi({
   person,
   answers = {},
-}: { person?: Me; answers?: Record<string, [number, unknown?]> } = {}) {
+}: { person?: CurrentPerson; answers?: Record<string, [number, unknown?]> } = {}) {
   let signedIn = person;
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const path = (input as string).replace('/admin/v1', '');

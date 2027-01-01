@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ApiError, type Client } from '../api/client';
 import { Field } from '../ui/Field';
-import { EntryCard, SubmitButton } from './EntryCard';
-import { PasswordFields } from './PasswordFields';
-import { usePasswords } from './usePasswords';
-import { useSubmit } from './useSubmit';
+import { SignedOutCard, SubmitButton } from './SignedOutCard';
+import { NewPasswordFields } from './NewPasswordFields';
+import { useNewPassword } from './useNewPassword';
+import { useFormSubmit } from './useFormSubmit';
 
-type Way = 'sign in' | 'sign up' | 'admin token';
+type SignInMethod = 'sign in' | 'sign up' | 'admin token';
 
 interface SignInPageProps {
   client: Client;
@@ -21,12 +21,12 @@ interface SignInPageProps {
 
 /** SignInPage signs people in and up, and lets the admin token in. */
 export function SignInPage({ client, problem, notice, onSignedIn, onToken }: SignInPageProps) {
-  const [way, setWay] = useState<Way>('sign in');
-  const other = (to: Way, label: string) => (
+  const [method, setMethod] = useState<SignInMethod>('sign in');
+  const switchTo = (to: SignInMethod, label: string) => (
     <button
       type="button"
       onClick={() => {
-        setWay(to);
+        setMethod(to);
       }}
       className="block text-sm text-slate-600 underline hover:text-slate-900"
     >
@@ -34,16 +34,16 @@ export function SignInPage({ client, problem, notice, onSignedIn, onToken }: Sig
     </button>
   );
 
-  if (way === 'sign up') {
-    return <SignUp client={client}>{other('sign in', 'I have an account')}</SignUp>;
+  if (method === 'sign up') {
+    return <SignUp client={client}>{switchTo('sign in', 'I have an account')}</SignUp>;
   }
-  if (way === 'admin token') {
-    return <AdminToken onToken={onToken}>{other('sign in', 'Use an email and password')}</AdminToken>;
+  if (method === 'admin token') {
+    return <AdminToken onToken={onToken}>{switchTo('sign in', 'Use an email and password')}</AdminToken>;
   }
   return (
     <SignIn client={client} problem={problem} notice={notice} onSignedIn={onSignedIn}>
-      {other('sign up', 'Create an account')}
-      {other('admin token', 'Use the admin token')}
+      {switchTo('sign up', 'Create an account')}
+      {switchTo('admin token', 'Use the admin token')}
       <p className="text-xs text-slate-500">Forgot your password? Ask an admin for a password link.</p>
     </SignIn>
   );
@@ -58,12 +58,12 @@ function SignIn({
 }: Omit<SignInPageProps, 'onToken'> & { children: React.ReactNode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const form = useSubmit(async () => {
+  const form = useFormSubmit(async () => {
     await client.signIn({ email, password });
     await onSignedIn();
   });
   return (
-    <EntryCard title="Sign in to Switchyard" notice={notice} problem={form.problem ?? problem}>
+    <SignedOutCard title="Sign in to Switchyard" notice={notice} problem={form.problem ?? problem}>
       <form aria-label="Sign in" className="space-y-3" onSubmit={form.onSubmit}>
         <EmailField value={email} onChange={setEmail} />
         <Field
@@ -72,50 +72,50 @@ function SignIn({
           autoComplete="current-password"
           required
           value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
+          onChange={(event) => {
+            setPassword(event.target.value);
           }}
         />
         <SubmitButton busy={form.busy}>Sign in</SubmitButton>
       </form>
       {children}
-    </EntryCard>
+    </SignedOutCard>
   );
 }
 
 function SignUp({ client, children }: { client: Client; children: React.ReactNode }) {
   const [email, setEmail] = useState('');
-  const passwords = usePasswords();
-  const [asked, setAsked] = useState(false);
-  const form = useSubmit(async () => {
-    await client.signUp({ email, password: passwords.checked() });
-    setAsked(true);
+  const newPassword = useNewPassword();
+  const [requested, setRequested] = useState(false);
+  const form = useFormSubmit(async () => {
+    await client.signUp({ email, password: newPassword.confirmed() });
+    setRequested(true);
   });
-  if (asked) {
+  if (requested) {
     return (
-      <EntryCard
+      <SignedOutCard
         title="Almost there"
         notice="An admin has to let you in. Tell them you signed up; then sign in with your email and password."
       >
         {children}
-      </EntryCard>
+      </SignedOutCard>
     );
   }
   return (
-    <EntryCard title="Create an account" problem={form.problem}>
+    <SignedOutCard title="Create an account" problem={form.problem}>
       <form aria-label="Create an account" className="space-y-3" onSubmit={form.onSubmit}>
         <EmailField value={email} error={form.fields.email} onChange={setEmail} />
-        <PasswordFields passwords={passwords} error={form.fields.password} />
+        <NewPasswordFields newPassword={newPassword} error={form.fields.password} />
         <SubmitButton busy={form.busy}>Create account</SubmitButton>
       </form>
       {children}
-    </EntryCard>
+    </SignedOutCard>
   );
 }
 
 function AdminToken({ onToken, children }: Pick<SignInPageProps, 'onToken'> & { children: React.ReactNode }) {
   const [token, setToken] = useState('');
-  const form = useSubmit(async () => {
+  const form = useFormSubmit(async () => {
     try {
       await onToken(token.trim());
     } catch (e) {
@@ -123,7 +123,7 @@ function AdminToken({ onToken, children }: Pick<SignInPageProps, 'onToken'> & { 
     }
   });
   return (
-    <EntryCard title="Use the admin token" problem={form.problem}>
+    <SignedOutCard title="Use the admin token" problem={form.problem}>
       <form aria-label="Admin sign-in" className="space-y-3" onSubmit={form.onSubmit}>
         <Field
           label="Admin token"
@@ -132,14 +132,14 @@ function AdminToken({ onToken, children }: Pick<SignInPageProps, 'onToken'> & { 
           required
           hint="Kept in this tab only, until you sign out or close it."
           value={token}
-          onChange={(e) => {
-            setToken(e.target.value);
+          onChange={(event) => {
+            setToken(event.target.value);
           }}
         />
         <SubmitButton busy={form.busy}>Sign in</SubmitButton>
       </form>
       {children}
-    </EntryCard>
+    </SignedOutCard>
   );
 }
 
@@ -152,8 +152,8 @@ function EmailField(props: { value: string; error?: string | undefined; onChange
       required
       value={props.value}
       error={props.error}
-      onChange={(e) => {
-        props.onChange(e.target.value);
+      onChange={(event) => {
+        props.onChange(event.target.value);
       }}
     />
   );

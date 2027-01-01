@@ -3,8 +3,9 @@ import { useState, type SubmitEvent } from 'react';
 import type { APIKey, IssuedKey } from '../api/client';
 import { useClient, useIsAdmin } from '../auth/session';
 import { formatDate } from '../format/date';
-import { ConfirmButton } from '../ui/Confirm';
-import { ErrorText, Field } from '../ui/Field';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { ErrorText } from '../ui/ErrorText';
+import { Field } from '../ui/Field';
 import { ShownOnce } from '../ui/ShownOnce';
 
 /** KeysPanel lists a team's API keys, issues new ones and revokes them. */
@@ -120,16 +121,16 @@ function IssueKeyForm({ teamId, onIssued }: { teamId: string; onIssued: (key: Is
         label="Key name"
         value={name}
         required
-        onChange={(e) => {
-          setName(e.target.value);
+        onChange={(event) => {
+          setName(event.target.value);
         }}
       />
       <Field
         label="Expires (optional)"
         type="date"
         value={expires}
-        onChange={(e) => {
-          setExpires(e.target.value);
+        onChange={(event) => {
+          setExpires(event.target.value);
         }}
       />
       <button

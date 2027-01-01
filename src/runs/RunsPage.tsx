@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { AgentRun, RunStatus } from '../api/client';
 import { useClient, useMayApprove } from '../auth/session';
 import { formatDateTime, formatDuration } from '../format/date';
-import { ErrorText } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
 
 const statuses: Record<RunStatus, { label: string; className: string }> = {
   queued: { label: 'Queued', className: 'bg-slate-100 text-slate-700' },
@@ -138,8 +138,8 @@ function Filter({ id, label, value, onChange, children }: FilterProps) {
       <select
         id={id}
         value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
+        onChange={(event) => {
+          onChange(event.target.value);
         }}
         className="mt-1 rounded border border-slate-300 bg-white px-3 py-1.5"
       >

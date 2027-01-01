@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useClient, useIsAdmin } from '../auth/session';
 import { formatDollars } from '../format/money';
-import { ErrorText } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
 import { TeamForm } from './TeamForm';
 
 /** TeamsPage lists the teams and creates new ones. */

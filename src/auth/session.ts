@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Client, Me } from '../api/client';
+import type { Client, CurrentPerson } from '../api/client';
 
 // The admin token lives in sessionStorage: it survives a reload but not
 // closing the tab, and is never written anywhere else. A person's session is
@@ -8,7 +8,7 @@ export const tokenKey = 'switchyard.admin-token';
 
 export interface Session {
   /** Who is signed in: a person, or whoever holds the admin token (no email). */
-  me: Me;
+  currentPerson: CurrentPerson;
   client: Client;
   signOut: () => Promise<void>;
   /** Back to the sign-in page, once the API stops accepting the session. */
@@ -34,7 +34,7 @@ export function useClient(): Client {
  * look, except that approvers decide on tickets (useMayApprove). The services check it too: this only hides what they would refuse.
  */
 export function useIsAdmin(): boolean {
-  return useSession().me.role === 'admin';
+  return useSession().currentPerson.role === 'admin';
 }
 
 /**
@@ -42,6 +42,8 @@ export function useIsAdmin(): boolean {
  * takes a person: the admin token names nobody, so agent-runner refuses it.
  */
 export function useMayApprove(): boolean {
-  const { me } = useSession();
-  return Boolean(me.email) && (me.role === 'approver' || me.role === 'admin');
+  const { currentPerson } = useSession();
+  return (
+    Boolean(currentPerson.email) && (currentPerson.role === 'approver' || currentPerson.role === 'admin')
+  );
 }

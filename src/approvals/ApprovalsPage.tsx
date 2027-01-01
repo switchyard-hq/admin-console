@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Choice, WaitingTicket } from '../api/client';
 import { useClient, useMayApprove } from '../auth/session';
 import { formatDateTime } from '../format/date';
-import { ConfirmButton } from '../ui/Confirm';
-import { ErrorText } from '../ui/Field';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { ErrorText } from '../ui/ErrorText';
 
 /** How often the list is read again: agents finish tickets at any time. */
 const refreshMs = 15_000;

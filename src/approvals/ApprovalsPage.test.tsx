@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ApiError, type Me, type WaitingTicket } from '../api/client';
+import { ApiError, type CurrentPerson, type WaitingTicket } from '../api/client';
 import { fakeClient, renderAt } from '../test/render';
 
-const approver: Me = { email: 'sara@example.com', role: 'approver' };
+const approver: CurrentPerson = { email: 'sara@example.com', role: 'approver' };
 const refunds: WaitingTicket = {
   run_id: 'r1',
   team_id: 't1',
@@ -35,7 +35,7 @@ const cardOf = async (title: string) => within(await screen.findByRole('article'
 
 describe('ApprovalsPage', () => {
   it('shows what would be created, for whom, why and from which sources', async () => {
-    renderAt('/approvals', clientWith(refunds, leave), { me: approver });
+    renderAt('/approvals', clientWith(refunds, leave), { currentPerson: approver });
 
     const card = await cardOf('Speed up refunds');
     expect(await card.findByText('Support')).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('ApprovalsPage', () => {
     const client = clientWith(leave);
     client.listApprovals.mockResolvedValueOnce([refunds, leave]);
     client.decide.mockResolvedValue();
-    renderAt('/approvals', client, { me: approver });
+    renderAt('/approvals', client, { currentPerson: approver });
     const user = userEvent.setup();
 
     const card = await cardOf('Speed up refunds');
@@ -73,7 +73,7 @@ describe('ApprovalsPage', () => {
     const client = clientWith();
     client.listApprovals.mockResolvedValueOnce([refunds]);
     client.decide.mockRejectedValue(new ApiError(409, 'not_waiting', 'the ticket does not wait any more'));
-    renderAt('/approvals', client, { me: approver });
+    renderAt('/approvals', client, { currentPerson: approver });
     const user = userEvent.setup();
 
     const card = await cardOf('Speed up refunds');
@@ -87,16 +87,16 @@ describe('ApprovalsPage', () => {
   it('says when the agent runner is not running', async () => {
     const client = clientWith();
     client.listApprovals.mockRejectedValue(new ApiError(503, 'not_ready', 'the agent runner is not running'));
-    renderAt('/approvals', client, { me: approver });
+    renderAt('/approvals', client, { currentPerson: approver });
     expect(await screen.findByRole('alert')).toHaveTextContent('the agent runner is not running');
   });
 
-  it.each<[string, Me]>([
+  it.each<[string, CurrentPerson]>([
     ['a member', { email: 'omar@example.com', role: 'member' }],
     ['the admin token, which names nobody', { role: 'admin' }],
-  ])('is not for %s', async (_, me) => {
+  ])('is not for %s', async (_, currentPerson) => {
     const client = clientWith(refunds);
-    renderAt('/approvals', client, { me });
+    renderAt('/approvals', client, { currentPerson });
     expect(await screen.findByText(/Only an approver or an admin/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Approvals' })).not.toBeInTheDocument();
     expect(client.listApprovals).not.toHaveBeenCalled();

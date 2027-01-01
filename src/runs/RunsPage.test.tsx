@@ -1,10 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ApiError, type AgentRun, type Me } from '../api/client';
+import { ApiError, type AgentRun, type CurrentPerson } from '../api/client';
 import { fakeClient, renderAt } from '../test/render';
 
-const approver: Me = { email: 'sara@example.com', role: 'approver' };
+const approver: CurrentPerson = { email: 'sara@example.com', role: 'approver' };
 const created: AgentRun = {
   id: 'r1',
   team_id: 't1',
@@ -45,7 +45,7 @@ const rowOf = async (text: string) => within(await screen.findByRole('row', { na
 
 describe('RunsPage', () => {
   it('shows what was asked, how it ended, what it used and who decided', async () => {
-    renderAt('/runs', clientWith(created, failed), { me: approver });
+    renderAt('/runs', clientWith(created, failed), { currentPerson: approver });
 
     const row = await rowOf('refunds are slow');
     expect(await row.findByText('Support')).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('RunsPage', () => {
     const client = clientWith();
     client.listRuns.mockResolvedValueOnce({ runs: [created], next_before: 'r1' });
     client.listRuns.mockResolvedValueOnce({ runs: [failed], next_before: null });
-    renderAt('/runs', client, { me: approver });
+    renderAt('/runs', client, { currentPerson: approver });
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Show more' }));
@@ -80,16 +80,16 @@ describe('RunsPage', () => {
   it('says when the agent runner is not running', async () => {
     const client = clientWith();
     client.listRuns.mockRejectedValue(new ApiError(503, 'not_ready', 'the agent runner is not running'));
-    renderAt('/runs', client, { me: approver });
+    renderAt('/runs', client, { currentPerson: approver });
     expect(await screen.findByRole('alert')).toHaveTextContent('the agent runner is not running');
   });
 
-  it.each<[string, Me]>([
+  it.each<[string, CurrentPerson]>([
     ['a member', { email: 'omar@example.com', role: 'member' }],
     ['the admin token, which names nobody', { role: 'admin' }],
-  ])('is not for %s', async (_, me) => {
+  ])('is not for %s', async (_, currentPerson) => {
     const client = clientWith(created);
-    renderAt('/runs', client, { me });
+    renderAt('/runs', client, { currentPerson });
     expect(await screen.findByText(/Only an approver or an admin/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Agent runs' })).not.toBeInTheDocument();
     expect(client.listRuns).not.toHaveBeenCalled();

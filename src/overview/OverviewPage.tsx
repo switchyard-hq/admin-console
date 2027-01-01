@@ -5,10 +5,10 @@ import { useClient } from '../auth/session';
 import { monthSoFar } from '../format/date';
 import { formatDollars } from '../format/money';
 import { sumTotals } from '../reports/totals';
-import { ErrorText } from '../ui/Field';
+import { ErrorText } from '../ui/ErrorText';
 
 /** Share of a budget at which a team is flagged. */
-const warnAt = 0.8;
+const budgetWarningShare = 0.8;
 
 /** OverviewPage shows this month's spend, and each team against its budget. */
 export function OverviewPage() {
@@ -22,7 +22,11 @@ export function OverviewPage() {
 
   const byTeam = new Map((spend.data?.data ?? []).map((total) => [total.group, total]));
   const sum = sumTotals(spend.data?.data ?? []);
-  const totals = { cost: sum.cost, requests: sum.requests, tokens: sum.prompt + sum.completion };
+  const totals = {
+    costMicros: sum.costMicros,
+    requests: sum.requests,
+    tokens: sum.promptTokens + sum.completionTokens,
+  };
   const active = (teams.data ?? []).filter((team) => !team.archived_at);
 
   return (
@@ -35,9 +39,9 @@ export function OverviewPage() {
       </h1>
       <ErrorText error={teams.error ?? spend.error} />
       <dl className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card label="Spend" value={formatDollars(totals.cost)} />
-        <Card label="Requests" value={totals.requests.toLocaleString('en-US')} />
-        <Card label="Tokens" value={totals.tokens.toLocaleString('en-US')} />
+        <TotalCard label="Spend" value={formatDollars(totals.costMicros)} />
+        <TotalCard label="Requests" value={totals.requests.toLocaleString('en-US')} />
+        <TotalCard label="Tokens" value={totals.tokens.toLocaleString('en-US')} />
       </dl>
       <table className="w-full rounded-lg bg-white text-left text-sm shadow-sm">
         <thead className="border-b border-slate-200 text-slate-500">
@@ -63,7 +67,7 @@ export function OverviewPage() {
                 <td className="px-3 py-2">{formatDollars(spent)}</td>
                 <td className="px-3 py-2">{budget ? formatDollars(budget) : 'No budget'}</td>
                 <td className="px-3 py-2">
-                  {budget ? <Usage share={used} /> : <span className="text-slate-400">—</span>}
+                  {budget ? <BudgetUsage share={used} /> : <span className="text-slate-400">—</span>}
                 </td>
               </tr>
             );
@@ -84,26 +88,26 @@ export function OverviewPage() {
   );
 }
 
-function Usage({ share }: { share: number }) {
+function BudgetUsage({ share }: { share: number }) {
   const percent = Math.round(share * 100);
-  const flag = share >= 1 ? 'Over budget' : share >= warnAt ? 'Over 80%' : null;
+  const warning = share >= 1 ? 'Over budget' : share >= budgetWarningShare ? 'Over 80%' : null;
   return (
     <span className="inline-flex items-center gap-2">
       <span className="h-2 w-24 overflow-hidden rounded bg-slate-200" aria-hidden="true">
         <span
-          className={`block h-full ${share >= warnAt ? 'bg-red-600' : 'bg-emerald-600'}`}
+          className={`block h-full ${share >= budgetWarningShare ? 'bg-red-600' : 'bg-emerald-600'}`}
           style={{ width: `${Math.min(percent, 100)}%` }}
         />
       </span>
       {percent}%
-      {flag && (
-        <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">{flag}</span>
+      {warning && (
+        <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">{warning}</span>
       )}
     </span>
   );
 }
 
-function Card({ label, value }: { label: string; value: string }) {
+function TotalCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-white p-4 shadow-sm">
       <dt className="text-xs text-slate-500">{label}</dt>

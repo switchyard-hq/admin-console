@@ -91,7 +91,7 @@ describe('PeoplePage', () => {
   it('does not let admins change or remove themselves', async () => {
     const client = fakeClient();
     client.listPeople.mockResolvedValue([sara, omar]);
-    renderAt('/people', client, { me: { email: 'sara@example.com', role: 'admin' } });
+    renderAt('/people', client, { currentPerson: { email: 'sara@example.com', role: 'admin' } });
 
     const own = await rowOf('sara@example.com');
     expect(own.getByText('(you)')).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('members and approvers', () => {
     'see every page but no way to change anything: %s',
     async (role) => {
       const client = fakeClient();
-      const me = { email: 'omar@example.com', role };
+      const currentPerson = { email: 'omar@example.com', role };
       const team = { id: 't1', slug: 'support', name: 'Support', rps: 1, burst: 1, budget_micros: 0 };
       client.listTeams.mockResolvedValue([team]);
       client.getTeam.mockResolvedValue(team);
@@ -150,7 +150,7 @@ describe('members and approvers', () => {
         ['/people', 'sara@example.com'],
         ['/files', 'leave.md'],
       ] as const) {
-        const { unmount } = renderAt(path, client, { me });
+        const { unmount } = renderAt(path, client, { currentPerson });
         expect(await screen.findByText(shown)).toBeInTheDocument();
         const page = within(screen.getByRole('main'));
         expect(page.queryByRole('button')).not.toBeInTheDocument();

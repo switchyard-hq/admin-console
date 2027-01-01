@@ -4,15 +4,16 @@ import { ApiError, type Person, type Role } from '../api/client';
 import { passwordLinkUrl } from '../auth/passwordLink';
 import { useClient, useIsAdmin, useSession } from '../auth/session';
 import { formatDate } from '../format/date';
-import { ConfirmButton } from '../ui/Confirm';
-import { ErrorText, Field } from '../ui/Field';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { ErrorText } from '../ui/ErrorText';
+import { Field } from '../ui/Field';
 import { ShownOnce } from '../ui/ShownOnce';
 
 const roles: Record<Role, string> = { member: 'Member', approver: 'Approver', admin: 'Admin' };
 
 /** PeoplePage lets in who signed up, and lists, adds and removes people and sets their roles. */
 export function PeoplePage() {
-  const { client, me } = useSession();
+  const { client, currentPerson } = useSession();
   const isAdmin = useIsAdmin();
   const queries = useQueryClient();
   const people = useQuery({ queryKey: ['people'], queryFn: () => client.listPeople() });
@@ -87,13 +88,13 @@ export function PeoplePage() {
           <tbody>
             {letIn.map((person) => {
               // Nobody locks themselves out by mistake: another admin does it.
-              const editable = isAdmin && person.email !== me.email;
+              const editable = isAdmin && person.email !== currentPerson.email;
               const role = person.role ?? 'member';
               return (
                 <tr key={person.id} className="border-b border-slate-100 last:border-0">
                   <td className="px-3 py-2 break-all">
                     {person.email}
-                    {person.email === me.email && <span className="text-slate-500"> (you)</span>}
+                    {person.email === currentPerson.email && <span className="text-slate-500"> (you)</span>}
                   </td>
                   <td className="px-3 py-2">
                     {editable ? (
@@ -254,8 +255,8 @@ function AddPersonForm({ onAdded }: { onAdded: (person: Person) => void }) {
         value={email}
         required
         error={fieldError}
-        onChange={(e) => {
-          setEmail(e.target.value);
+        onChange={(event) => {
+          setEmail(event.target.value);
         }}
       />
       <div>
@@ -289,8 +290,8 @@ function RoleSelect({ label, value, disabled, onChange }: RoleSelectProps) {
       aria-label={label}
       value={value}
       disabled={disabled}
-      onChange={(e) => {
-        onChange(e.target.value as Role);
+      onChange={(event) => {
+        onChange(event.target.value as Role);
       }}
       className="rounded border border-slate-300 bg-white px-3 py-1.5"
     >

@@ -37,7 +37,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
   const teams: Team[] = [];
   const keys: Key[] = [];
   const people: Person[] = [];
-  const passwords = new Map<string, string>();
+  const newPassword = new Map<string, string>();
   const links = new Map<string, Person>();
   let signedIn: Person | undefined;
   const files = [
@@ -75,12 +75,12 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     if (path === '/sign-up') {
       const email = String(body.email);
       people.push({ id: `person-${next++}`, email, status: 'waiting', added_at: now() });
-      passwords.set(email, String(body.password));
+      newPassword.set(email, String(body.password));
       return route.fulfill({ status: 202 });
     }
     if (path === '/sign-in') {
-      const person = people.find((p) => p.email === body.email);
-      if (!person || passwords.get(person.email) !== body.password) {
+      const person = people.find((candidate) => candidate.email === body.email);
+      if (!person || newPassword.get(person.email) !== body.password) {
         return json(route, 401, { error: { code: 'wrong_credentials', message: 'wrong password' } });
       }
       if (!person.role) return json(route, 403, { error: { code: 'waiting_for_admin', message: 'wait' } });
@@ -91,7 +91,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       const person = links.get(String(body.secret));
       if (!person) return json(route, 404, { error: { code: 'not_found', message: 'no such link' } });
       links.delete(String(body.secret));
-      passwords.set(person.email, String(body.password));
+      newPassword.set(person.email, String(body.password));
       return route.fulfill({ status: 204 });
     }
     const { authorization } = request.headers();
@@ -125,13 +125,13 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       return json(route, 201, person);
     }
     if ((match = /^\/people\/([^/]+)$/.exec(path)) && method === 'PATCH') {
-      const person = people.find((p) => p.id === match?.[1]);
+      const person = people.find((candidate) => candidate.id === match?.[1]);
       if (!person) return json(route, 404, { error: { code: 'not_found', message: 'person not found' } });
       Object.assign(person, { role: String(body.role), status: 'active' });
       return json(route, 200, person);
     }
     if ((match = /^\/people\/([^/]+)\/password-link$/.exec(path))) {
-      const person = people.find((p) => p.id === match?.[1]);
+      const person = people.find((candidate) => candidate.id === match?.[1]);
       if (!person) return json(route, 404, { error: { code: 'not_found', message: 'person not found' } });
       const secret = `link-${next++}`;
       links.set(secret, person);
@@ -153,14 +153,15 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       return json(route, 201, team);
     }
     if ((match = /^\/teams\/([^/]+)$/.exec(path)) && method === 'GET') {
-      const team = teams.find((t) => t.id === match?.[1]);
+      const team = teams.find((candidate) => candidate.id === match?.[1]);
       return team
         ? json(route, 200, team)
         : json(route, 404, { error: { code: 'not_found', message: 'team not found' } });
     }
     if ((match = /^\/teams\/([^/]+)\/keys$/.exec(path))) {
       const teamId = match[1] ?? '';
-      if (method === 'GET') return json(route, 200, { data: keys.filter((k) => k.team_id === teamId) });
+      if (method === 'GET')
+        return json(route, 200, { data: keys.filter((candidate) => candidate.team_id === teamId) });
       const id = `key-${next++}`;
       const key: Key = {
         id,
@@ -174,7 +175,7 @@ export async function fakeAdminApi(page: Page): Promise<void> {
       return json(route, 201, { ...key, key: `sk-sy-${id}-secret-shown-once` });
     }
     if ((match = /^\/keys\/([^/]+)\/revoke$/.exec(path))) {
-      const key = keys.find((k) => k.id === match?.[1]);
+      const key = keys.find((candidate) => candidate.id === match?.[1]);
       if (!key) return json(route, 404, { error: { code: 'not_found', message: 'key not found' } });
       Object.assign(key, { active: false, revoked_at: now() });
       return json(route, 200, key);
@@ -215,11 +216,11 @@ export async function fakeAdminApi(page: Page): Promise<void> {
     }
     if (path === '/knowledge/files') {
       const status = url.searchParams.get('status');
-      const found = files.filter((f) => !status || f.status === status);
+      const found = files.filter((candidate) => !status || candidate.status === status);
       return json(route, 200, { files: found, next_after: null });
     }
     if ((match = /^\/knowledge\/files\/([^/]+)\/check-again$/.exec(path)) && method === 'POST') {
-      const file = files.find((f) => f.id === match?.[1]);
+      const file = files.find((candidate) => candidate.id === match?.[1]);
       if (!file) return json(route, 404, { error: { code: 'not_found', message: 'no such file' } });
       Object.assign(file, { status: 'ready', reason: null, passages: 2 });
       return json(route, 202, null);
