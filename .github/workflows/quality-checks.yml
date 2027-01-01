@@ -64,7 +64,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Lint, format-check and typecheck; check the API types match resources/api
-        run: make check
+        run: make lint
       - name: Check resources/api matches the services' OpenAPI documents
         run: make check-contracts
 
@@ -108,7 +108,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Run the browser tests (Playwright) on the production build
-        run: make install e2e PLAYWRIGHT_DEPS=--with-deps
+        run: make install test-e2e PLAYWRIGHT_DEPS=--with-deps
       - name: Upload the Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

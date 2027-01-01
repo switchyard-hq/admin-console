@@ -55,17 +55,17 @@ make docker        # admin-console image; fails if over 30 MB
 
 ## Develop
 
-| What                                                                | Command                                                               | Needs Docker |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------ |
-| Install, lint, Prettier, typecheck, generated API types up to date  | `make check`                                                          | no           |
-| Unit tests (Vitest, Testing Library; fails under 80%)               | `make test`                                                           | no           |
-| In a browser (Playwright) on the production build, admin APIs faked | `make e2e`                                                            | no           |
-| The same against a running stack, Swagger UI included               | `make e2e CONSOLE_URL=http://localhost:8080/console/ ADMIN_TOKEN=...` | yes          |
-| `resources/api/` matches the services' OpenAPI documents            | `make check-contracts`                                                | no           |
-| Regenerate `src/api/*-schema.d.ts` from `resources/api/`            | `make gen-api`                                                        | no           |
-| Build the image                                                     | `make docker`                                                         | yes          |
+| What                                                                | Command                                                                    | Needs Docker |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------ |
+| Install, lint, Prettier, typecheck, generated API types up to date  | `make lint`                                                                | no           |
+| Unit tests (Vitest, Testing Library; fails under 80%)               | `make test`                                                                | no           |
+| In a browser (Playwright) on the production build, admin APIs faked | `make test-e2e`                                                            | no           |
+| The same against a running stack, Swagger UI included               | `make test-e2e CONSOLE_URL=http://localhost:8080/console/ ADMIN_TOKEN=...` | yes          |
+| `resources/api/` matches the services' OpenAPI documents            | `make check-contracts`                                                     | no           |
+| Regenerate `src/api/*-schema.d.ts` from `resources/api/`            | `make generate`                                                            | no           |
+| Build the image                                                     | `make docker`                                                              | yes          |
 
-When a service changes its admin API, copy its `api/openapi/<service>.json` into `resources/api/`, then run `make gen-api` and `make check`.
+When a service changes its admin API, copy its `api/openapi/<service>.json` into `resources/api/`, then run `make generate` and `make lint`.
 
 ## Layout
 
