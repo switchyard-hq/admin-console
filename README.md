@@ -40,7 +40,7 @@ A 401 from any service sends you back to sign in.
 
 You need Node 26 (`.nvmrc`, the same as the image) and `make` (Windows: `winget install ezwinports.make`, or WSL).
 
-With the Switchyard stack up (`make up` in the umbrella repo), the console is at <http://localhost:8080/console/>. To work on it with live reload against that stack:
+With the Switchyard stack up (`make up` in the switchyard-platform repo), the console is at <http://localhost:8080/console/>. To work on it with live reload against that stack:
 
 ```sh
 npm ci
@@ -53,7 +53,7 @@ The image serves the build under `/console/` on port 8081, as user `nginx`:
 make docker        # admin-console image; fails if over 30 MB
 ```
 
-## Develop
+## Development
 
 | What                                                                | Command                                                                    | Needs Docker |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------ |

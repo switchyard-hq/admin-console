@@ -62,7 +62,7 @@ test('admin creates a team, issues a key and revokes it', async ({ page }) => {
 });
 
 test('admin sees why a file is refused and has it checked again', async ({ page }) => {
-  test.skip(live, 'Needs known files; the umbrella repo tests the file list on a stack.');
+  test.skip(live, 'Needs known files; the switchyard-platform repo tests the file list on a stack.');
   await useAdminToken(page, './files');
 
   await page.getByLabel('Status').selectOption('Refused');
@@ -124,7 +124,7 @@ test('a colleague signs up, is let in, and gets a new password', async ({ page }
 });
 
 test('an approver approves a ticket an agent drafted', async ({ page }) => {
-  test.skip(live, 'Needs a drafted ticket; the umbrella repo tests approvals on a stack.');
+  test.skip(live, 'Needs a drafted ticket; the switchyard-platform repo tests approvals on a stack.');
   const menu = page.getByRole('navigation', { name: 'Main' });
   await page.goto('./');
   await page.getByRole('button', { name: 'Create an account' }).click();
