@@ -289,7 +289,7 @@ export interface components {
         Reason: "step_limit" | "token_limit" | "time_limit" | "pickup_limit" | "budget_exceeded" | "key_not_active" | "model_refused" | "malformed_reply" | "nothing_found" | "sensitive_result" | "rejected" | "approval_expired" | "ticket_refused" | "internal_error";
         /**
          * RecordedRunBody
-         * @description A run of any team, and who decided about its ticket; goal is null once its team has deleted it.
+         * @description A run of any team, and who decided about its ticket; goal is null once the run is deleted.
          */
         RecordedRunBody: {
             /**
