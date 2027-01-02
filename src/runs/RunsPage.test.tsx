@@ -77,6 +77,11 @@ describe('RunsPage', () => {
     expect(client.listRuns).toHaveBeenLastCalledWith({ status: 'failed', teamId: 't1', before: '' });
   });
 
+  it('says when there are no runs yet', async () => {
+    renderAt('/runs', clientWith(), { currentPerson: approver });
+    expect(await screen.findByText('No runs yet.')).toBeInTheDocument();
+  });
+
   it('says when the agent runner is not running', async () => {
     const client = clientWith();
     client.listRuns.mockRejectedValue(new ApiError(503, 'not_ready', 'the agent runner is not running'));
