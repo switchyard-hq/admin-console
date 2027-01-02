@@ -155,7 +155,7 @@ function RunRow({ run, teamName }: { run: AgentRun; teamName: string }) {
   return (
     <tr className="border-b border-slate-100 align-top last:border-0">
       <td className="max-w-md px-3 py-2 break-words whitespace-pre-wrap">
-        {run.goal ?? <em className="text-slate-500">deleted by the team</em>}
+        {run.goal ?? <em className="text-slate-500">deleted</em>}
       </td>
       <td className="px-3 py-2">{teamName}</td>
       <td className="px-3 py-2">

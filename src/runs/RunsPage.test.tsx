@@ -54,7 +54,7 @@ describe('RunsPage', () => {
     expect(row.getByRole('link', { name: 'Open the ticket' })).toHaveAttribute('href', created.ticket_url);
     expect(row.getByText('12,700')).toBeInTheDocument();
     expect(row.getByText('2 min 5 s')).toBeInTheDocument();
-    const other = await rowOf('deleted by the team');
+    const other = await rowOf('deleted');
     expect(other.getByText('nothing found')).toBeInTheDocument();
     expect(other.queryByRole('link')).not.toBeInTheDocument();
   });
@@ -67,7 +67,7 @@ describe('RunsPage', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Show more' }));
-    expect(await screen.findByText('deleted by the team')).toBeInTheDocument();
+    expect(await screen.findByText('deleted')).toBeInTheDocument();
     expect(client.listRuns).toHaveBeenLastCalledWith({ status: '', teamId: '', before: 'r1' });
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
 
