@@ -39,6 +39,15 @@ describe('TeamPage', () => {
     expect(within(row).getByText('Never')).toBeInTheDocument();
   });
 
+  it('shows spend without a percentage when the team has no budget', async () => {
+    const client = teamClient();
+    client.getTeam.mockResolvedValue({ ...team, budget_micros: 0 });
+    renderAt('/teams/t1', client);
+
+    expect(await screen.findByText('No budget')).toBeInTheDocument();
+    expect(await screen.findByText('$75.00')).toBeInTheDocument();
+  });
+
   it('shows plaintext exactly once', async () => {
     const client = teamClient();
     client.createKey.mockResolvedValue({
@@ -67,6 +76,41 @@ describe('TeamPage', () => {
     await user.click(within(shown).getByRole('button', { name: 'I have saved it' }));
     expect(screen.queryByText('sk-sy-cd-very-secret')).not.toBeInTheDocument();
     expect(screen.getByRole('form', { name: 'Issue key' })).toBeInTheDocument();
+  });
+
+  it('tells an expired, never used key from an active one', async () => {
+    const client = teamClient();
+    client.listKeys.mockResolvedValue([
+      laptop,
+      { ...laptop, id: 'k2', name: 'old-ci', active: false, expires_at: '2026-12-15T00:00:00Z' },
+    ]);
+    renderAt('/teams/t1', client);
+
+    const expired = within((await screen.findByText('old-ci')).closest('tr') as HTMLElement);
+    expect(expired.getByText('15 Dec 2026')).toBeInTheDocument();
+    expect(expired.getByText('Expired')).toBeInTheDocument();
+    expect(expired.getByText('Not yet')).toBeInTheDocument();
+    const active = within(screen.getByText('laptop').closest('tr') as HTMLElement);
+    expect(active.getByText('Active')).toBeInTheDocument();
+  });
+
+  it('issues the first key without an expiry, after the API refused one', async () => {
+    const client = teamClient();
+    client.listKeys.mockResolvedValue([]);
+    client.createKey
+      .mockRejectedValueOnce(new ApiError(409, 'conflict', 'a key with this name exists'))
+      .mockResolvedValue({ key: laptop, plaintext: 'sk-sy-ab-very-secret' });
+    renderAt('/teams/t1', client);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('No keys yet.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Key name'), 'laptop');
+    await user.click(screen.getByRole('button', { name: 'Issue key' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('a key with this name exists');
+
+    await user.click(screen.getByRole('button', { name: 'Issue key' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('sk-sy-ab-very-secret');
+    expect(client.createKey).toHaveBeenLastCalledWith('t1', { name: 'laptop' });
   });
 
   it('revoke confirms', async () => {

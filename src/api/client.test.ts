@@ -64,6 +64,26 @@ describe('createClient', () => {
     expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has('Authorization')).toBe(false);
   });
 
+  it('manages people and teams', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('{}')));
+    const client = createClient('', () => null);
+    await client.addPerson({ email: 'omar@example.com', role: 'member' });
+    await client.changeRole('p/2', 'approver');
+    await client.createPasswordLink('p2');
+    await client.removePerson('p2');
+    await client.updateTeam('t1', { rps: 5 });
+    await client.archiveTeam('t1');
+
+    expect(fetch.mock.calls.map(([url, init]) => [init?.method, url, init?.body])).toEqual([
+      ['POST', '/admin/v1/people', '{"email":"omar@example.com","role":"member"}'],
+      ['PATCH', '/admin/v1/people/p%2F2', '{"role":"approver"}'],
+      ['POST', '/admin/v1/people/p2/password-link', undefined],
+      ['POST', '/admin/v1/people/p2/remove', undefined],
+      ['PATCH', '/admin/v1/teams/t1', '{"rps":5}'],
+      ['POST', '/admin/v1/teams/t1/archive', undefined],
+    ]);
+  });
+
   it('lists files and has one checked again', async () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')

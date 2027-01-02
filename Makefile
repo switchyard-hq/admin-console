@@ -36,7 +36,7 @@ lint: install ## Lint, Prettier, typecheck, and check the API types match resour
 	npm run gen:api
 	git diff --exit-code -- src/api
 
-test: ## Unit tests with coverage (fails under 80%); lcov in coverage/.
+test: ## Unit tests with coverage (fails under 90%); lcov in coverage/.
 	npm run test:coverage
 
 test-e2e: ## Browser tests (Playwright) on the production build; CONSOLE_URL=... ADMIN_TOKEN=... for a stack.
