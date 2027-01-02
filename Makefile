@@ -5,9 +5,9 @@ SHELL := sh
 
 # ---- Settings: override on the command line ---------------------------------
 
-# The image's name, and the most it may weigh, in MB.
+# The image's name, and the most it may weigh to download, in MB.
 IMAGE        ?= admin-console
-IMAGE_MAX_MB ?= 30
+IMAGE_MAX_MB ?= 12
 # Set to --with-deps to install the browser's system libraries too (CI).
 PLAYWRIGHT_DEPS ?=
 # Where the services publish the OpenAPI documents resources/api copies.
@@ -62,8 +62,8 @@ build: ## Build the static console into dist/.
 
 docker: ## Build the image; fail if it is over IMAGE_MAX_MB.
 	docker build -t $(IMAGE) .
-	@size=$$(docker image inspect $(IMAGE) --format '{{.Size}}'); \
-	echo "image $(IMAGE): $$((size / 1000000)) MB (budget $(IMAGE_MAX_MB) MB)"; \
+	@size=$$(docker save $(IMAGE) | gzip -c | wc -c); \
+	echo "image $(IMAGE): $$((size / 1000000)) MB to download (budget $(IMAGE_MAX_MB) MB)"; \
 	test $$size -le $$(($(IMAGE_MAX_MB) * 1000000))
 
 clean: ## Remove build and test output.
