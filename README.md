@@ -50,7 +50,7 @@ npm run dev        # http://localhost:5173/console/, /admin proxied to :8080
 The image serves the build under `/console/` on port 8081, as user `nginx`:
 
 ```sh
-make docker        # admin-console image; fails if over 30 MB
+make docker        # admin-console image; fails if over 12 MB
 ```
 
 ## Development
